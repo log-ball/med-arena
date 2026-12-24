@@ -1,0 +1,2 @@
+# med-arena
+An open-source medical knowledge mapping and learning platform. Build nested, interconnected medical knowledge maps, explore relationships, integrate multimedia, test your understanding, use spaced repetition, and share medical libraries with others through JSON.
