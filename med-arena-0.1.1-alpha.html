@@ -1,0 +1,3884 @@
+<!doctype html>
+<!--
+  log-ball/med-arena
+  Copyright (C) 2026 log-ball
+  Version: 0.1.1-alpha
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This program is free software: you can redistribute it and/or modify it under
+  the terms of the GNU General Public License as published by the Free Software
+  Foundation, either version 3 of the License, or (at your option) any later version.
+  This program is distributed WITHOUT ANY WARRANTY; without even the implied
+  warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+  See the LICENSE file or <https://www.gnu.org/licenses/>.
+-->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>log-ball/med-arena 0.1.1 alpha</title>
+    <meta name="author" content="log-ball" />
+    <meta name="application-name" content="log-ball/med-arena" />
+    <meta name="version" content="0.1.1-alpha" />
+    <meta
+      name="claude:search"
+      content="تطبيق طبي تعليمي بخرائط متداخلة. عقد نص وصورة وصوت وفيديو ومجسم ثلاثي الأبعاد، روابط مصنفة، كانفا مشترك، وتبادل القواعد بملفات JSON."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #edf2f4;
+        --s: #fff;
+        --ink: #13272f;
+        --line: #b6c8cf;
+        --acc: #0b6e75;
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0);
+        padding-bottom: env(safe-area-inset-bottom, 0);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e1b20;
+          --s: #172930;
+          --ink: #e2eef0;
+          --line: #34505a;
+          --acc: #52c3c9;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e1b20;
+        --s: #172930;
+        --ink: #e2eef0;
+        --line: #34505a;
+        --acc: #52c3c9;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.7 "IBM Plex Sans Arabic",
+          Tahoma,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: var(--ink);
+        background: var(--s);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 3px 9px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      .on {
+        background: var(--acc);
+        color: var(--bg);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      main {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      #view {
+        flex: 1;
+        overflow: auto;
+      }
+      #map {
+        position: relative;
+        direction: ltr;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+      }
+      line {
+        stroke-width: 2;
+      }
+      text {
+        font-size: 12px;
+        fill: var(--ink);
+        paint-order: stroke;
+        stroke: var(--bg);
+        stroke-width: 5;
+      }
+      .n {
+        position: absolute;
+        width: 175px;
+        height: 92px;
+        background: var(--s);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 4px 8px;
+        overflow: hidden;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+      .n.done {
+        border: 2px solid #2f8a55;
+      }
+      .n small {
+        display: block;
+        color: var(--acc);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .n button {
+        font-size: 12px;
+        padding: 0 6px;
+        margin-inline-end: 4px;
+      }
+      .n.sel {
+        outline: 3px solid var(--acc);
+      }
+      .edit .n {
+        touch-action: none;
+      }
+      .n b {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .quiz b.h {
+        filter: blur(6px);
+      }
+      aside {
+        width: 330px;
+        overflow: auto;
+        background: var(--s);
+        border-inline-start: 1px solid var(--line);
+        padding: 12px;
+      }
+      aside p {
+        white-space: pre-wrap;
+      }
+      aside img,
+      aside video,
+      aside audio,
+      aside canvas {
+        max-width: 100%;
+      }
+      aside input,
+      aside textarea,
+      aside select {
+        width: 100%;
+        margin-bottom: 6px;
+      }
+      .row {
+        margin: 4px 0;
+      }
+      dialog {
+        background: var(--s);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        width: min(520px, 92vw);
+      }
+      @media (max-width: 700px) {
+        main {
+          flex-direction: column;
+        }
+        aside {
+          width: auto;
+          height: 45%;
+        }
+      }
+      #view.cv {
+        overflow: hidden;
+        position: relative;
+        direction: ltr;
+        touch-action: none;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        background-image: radial-gradient(var(--line) 1px, transparent 1px);
+      }
+      .cv #map {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        transform-origin: 0 0;
+      }
+      .cv #map svg {
+        width: 1px;
+        height: 1px;
+        overflow: visible;
+      }
+      .hud {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        display: flex;
+        gap: 4px;
+      }
+      .mm {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        background: var(--s);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        opacity: 0.9;
+      }
+      @media (max-width: 700px) {
+        .bar {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          flex-shrink: 0;
+        }
+        .bar > * {
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+        aside {
+          height: 32%;
+        }
+        .mm {
+          width: 90px;
+          height: 60px;
+          bottom: 48px;
+        }
+      }
+      .port {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .port::after {
+        content: "";
+        position: absolute;
+        inset: 5px;
+        border: 2px solid var(--acc);
+        border-radius: 50%;
+        background: var(--s);
+        opacity: 0.45;
+      }
+      .n:hover .port::after,
+      .port:hover::after {
+        opacity: 1;
+        background: var(--acc);
+      }
+      .port.r {
+        right: 0;
+        top: 36px;
+      }
+      .port.l {
+        left: 0;
+        top: 36px;
+      }
+      .port.b {
+        left: 77px;
+        bottom: 0;
+      }
+      .port.t {
+        left: 77px;
+        top: 0;
+      }
+      .n.drop {
+        outline: 3px dashed var(--acc);
+      }
+      .cv #map svg .hit {
+        stroke: transparent;
+        stroke-width: 16;
+        cursor: pointer;
+      }
+      .cv text {
+        cursor: pointer;
+      }
+      .thread {
+        fill: none;
+        stroke: var(--acc);
+        stroke-width: 3;
+        stroke-dasharray: 7 5;
+        pointer-events: none;
+      }
+      .rm {
+        position: absolute;
+        z-index: 4;
+        width: min(330px, 96%);
+        max-height: 96%;
+        overflow: auto;
+        background: var(--s);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        box-shadow: 0 8px 24px #0004;
+        cursor: default;
+        touch-action: pan-y;
+      }
+      .rh {
+        display: flex;
+        gap: 4px;
+      }
+      .rh b {
+        flex: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .rg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 6px 0;
+      }
+      .rg small {
+        width: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .ex details {
+        border-inline-start: 2px solid var(--acc);
+        padding-inline-start: 10px;
+        margin: 10px 0;
+      }
+      .ex summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .rl {
+        color: var(--acc);
+        font-size: 13px;
+      }
+      aside.wide {
+        width: min(560px, 55%);
+      }
+      @media (max-width: 700px) {
+        aside.wide {
+          width: auto;
+          height: 70%;
+        }
+      }
+      .warn {
+        color: #b45309;
+      }
+      .okk {
+        color: #2f8a55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <b>log-ball/med-arena</b>
+      <small dir="ltr">0.1.1 alpha</small>
+      <button id="bRead">قراءة</button>
+      <button id="bEdit">تحرير</button>
+      <button id="bLin">خطي / كانفا</button>
+      <button id="bQuiz">اختبرني</button>
+      <button id="bHubs">المداخل الكلية</button>
+      <button id="bFind">بحث</button>
+      <button id="bAudit">تدقيق</button>
+      <button id="bOut">تصدير JSON</button>
+      <button id="bIn">استيراد</button>
+      <input type="file" id="file" accept=".zip,.medarena,.json" hidden />
+    </div>
+    <div class="bar" id="path"></div>
+    <div class="bar" id="tools">
+      <select id="form" aria-label="نوع العقدة"></select>
+      <button id="bAdd">أضف عقدة</button>
+      <select id="rel" aria-label="نوع الرابط"></select>
+      <button id="bLink">اربط عقدتين</button>
+    </div>
+    <span id="msg" role="status"></span>
+    <main>
+      <div id="view"></div>
+      <aside id="side"></aside>
+    </main>
+    <dialog id="dlg">
+      <div id="dBody"></div>
+      <button id="dNo">إغلاق</button>
+    </dialog>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+/*
+  log-ball/med-arena. Sections:
+   1. Constants: node types, categories, relations
+   2. Helpers: DOM elements and IDs
+   3. Application state
+   4. Translations (Arabic is the key)
+   5. Data model
+   6. Saving and undo
+   7. Navigation and dialogs
+   8. Camera: zoom and centering
+   9. Canvas and outline rendering
+   10. Side panel: node details and media
+   11. Templates and auto layout
+   12. Search and audit
+   13. Spaced review and progress
+   14. Import and export
+   15. Example content
+   16. UI wiring (order matters)
+   17. Startup
+*/
+
+/* ====================================================================
+   1. Constants: node types, categories, relations
+   ==================================================================== */
+
+const FORMS = {
+  text: 'نصية',
+  img: 'صورة',
+  audio: 'صوت',
+  video: 'فيديو',
+  model: 'مجسم 3D',
+};
+
+const CATS = [
+  'مفهوم',
+  'تشريح',
+  'أنسجة',
+  'خلية',
+  'كيمياء حيوية',
+  'فيزيولوجيا',
+  'مرض',
+  'أحياء دقيقة',
+  'مناعة',
+  'وراثة',
+  'عرض أو علامة',
+  'فحص',
+  'دواء',
+  'إجراء أو جراحة',
+  'وقاية',
+  'حالة سريرية',
+  'عامل خطر',
+  'علم الأجنة',
+  'وبائيات وإحصاء',
+  'أشعة',
+  'طب نفسي',
+  'أخلاقيات طبية',
+];
+
+const RELS = {
+  بنيوية: [
+    '#2678b8',
+    'جزء من',
+    'يحتوي',
+    'يقع في',
+    'يجاور',
+    'يتصل بـ',
+    'يرويه',
+    'ينزح إلى',
+    'يعصبه',
+    'ينشأ من',
+  ],
+  وظيفية: [
+    '#2f8a55',
+    'ينشط',
+    'يثبط',
+    'ينظم',
+    'يفرز',
+    'ينقل',
+    'يتحول إلى',
+    'يحفز',
+    'يرفع',
+    'يخفض',
+    'يرتبط بمستقبل',
+  ],
+  مرضية: ['#c2415b', 'يسبب', 'يؤهب لـ', 'يفاقم', 'يختلط بـ', 'يحمي من', 'يصيب', 'ينتقل عبر'],
+  سريرية: ['#c27a12', 'يتظاهر بـ', 'يُشخَّص بـ', 'يُفرَّق عن', 'ينذر بـ'],
+  علاجية: [
+    '#7c5cc4',
+    'يُعالَج بـ',
+    'مضاد استطباب',
+    'أثره الجانبي',
+    'يتداخل مع',
+    'يمنع',
+    'علاج الخط الأول له',
+  ],
+  'تسلسل ومقارنة': ['#6b7f88', 'يسبق', 'يتطور إلى', 'مثال على', 'يقارن بـ', 'يرتبط بـ'],
+};
+
+const NS2 = 'http://www.w3.org/2000/svg';
+
+const TPL = {
+  مرض: [
+    'اسم المرض',
+    [
+      ['السبب', 'يسبب', 1],
+      ['الأعراض', 'يتظاهر بـ'],
+      ['التشخيص', 'يُشخَّص بـ'],
+      ['العلاج', 'يُعالَج بـ'],
+      ['المضاعفات', 'يتطور إلى'],
+    ],
+  ],
+  دواء: [
+    'اسم الدواء',
+    [
+      ['الاستطباب', 'يُعالَج بـ', 1],
+      ['آلية العمل', 'يرتبط بـ'],
+      ['مضاد الاستطباب', 'مضاد استطباب'],
+      ['الأثر الجانبي', 'أثره الجانبي'],
+      ['التداخلات', 'يتداخل مع'],
+    ],
+  ],
+  'حالة سريرية': [
+    'حالة (دون هوية)',
+    [
+      ['الشكوى', 'يتظاهر بـ'],
+      ['السوابق', 'يرتبط بـ'],
+      ['التشخيص التفريقي', 'يرتبط بـ'],
+      ['الفحوص', 'يُشخَّص بـ'],
+      ['الخطة', 'يُعالَج بـ'],
+    ],
+  ],
+  إجراء: [
+    'اسم الإجراء',
+    [
+      ['الاستطباب', 'يرتبط بـ'],
+      ['مضادات الاستطباب', 'مضاد استطباب'],
+      ['التحضير', 'يسبق', 1],
+      ['الخطوات', 'يحتوي'],
+      ['المتابعة', 'يسبق'],
+    ],
+  ],
+};
+
+/* ====================================================================
+   2. Helpers: DOM elements and IDs
+   ==================================================================== */
+
+const $ = (i) => document.getElementById(i);
+
+const makeElement = (t, x, p) => {
+  const e = document.createElement(t);
+  if (x) e.textContent = x;
+  return Object.assign(e, p);
+};
+
+const createButton = (x, f, on) =>
+  makeElement('button', x, {
+    onclick: f,
+    className: on ? 'on' : '',
+  });
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/* ====================================================================
+   3. Application state
+   ==================================================================== */
+
+let nodeIndex = null;
+
+let library = {};
+
+let path = ['root'];
+
+let selectedNode = null;
+
+let isEditMode = false;
+
+let isLinearView = false;
+
+let isQuizMode = false;
+
+let isLinkMode = false;
+
+let linkSource = null;
+
+let db = null;
+
+let canSave = true;
+
+let downloadsApi = null;
+
+let syncChannel = null;
+
+const undoHistory = [];
+
+const fitSoon = () => {
+  if (camera && $('view').classList.contains('cv')) fit();
+};
+
+const exported = () => {
+  mem('mox-exp', Date.now());
+  nag.hidden = true;
+};
+
+/* ====================================================================
+   4. Translations (Arabic is the key)
+   ==================================================================== */
+
+const li = () => ['ar', 'en', 'fr'].indexOf(LANG);
+
+const TRANSLATIONS = {
+  مفهوم: ['Concept', 'Concept'],
+  تشريح: ['Anatomy', 'Anatomie'],
+  أنسجة: ['Histology', 'Histologie'],
+  خلية: ['Cell', 'Cellule'],
+  'كيمياء حيوية': ['Biochemistry', 'Biochimie'],
+  فيزيولوجيا: ['Physiology', 'Physiologie'],
+  مرض: ['Disease', 'Maladie'],
+  'أحياء دقيقة': ['Microbiology', 'Microbiologie'],
+  مناعة: ['Immunology', 'Immunologie'],
+  وراثة: ['Genetics', 'Génétique'],
+  'عرض أو علامة': ['Symptom / sign', 'Symptôme / signe'],
+  فحص: ['Test', 'Examen'],
+  دواء: ['Drug', 'Médicament'],
+  'إجراء أو جراحة': ['Procedure', 'Acte ou chirurgie'],
+  وقاية: ['Prevention', 'Prévention'],
+  'حالة سريرية': ['Clinical case', 'Cas clinique'],
+  نصية: ['Text', 'Texte'],
+  صورة: ['Image', 'Image'],
+  صوت: ['Audio', 'Audio'],
+  فيديو: ['Video', 'Vidéo'],
+  'مجسم 3D': ['3D model', 'Modèle 3D'],
+  'جزء من': ['part of', 'partie de'],
+  يحتوي: ['contains', 'contient'],
+  'يقع في': ['located in', 'situé dans'],
+  يجاور: ['adjacent to', 'voisin de'],
+  'يتصل بـ': ['connects to', 'communique avec'],
+  يرويه: ['supplied by', 'vascularisé par'],
+  'ينزح إلى': ['drains to', 'se draine vers'],
+  يعصبه: ['innervated by', 'innervé par'],
+  ينشط: ['activates', 'active'],
+  يثبط: ['inhibits', 'inhibe'],
+  ينظم: ['regulates', 'régule'],
+  يفرز: ['secretes', 'sécrète'],
+  ينقل: ['transports', 'transporte'],
+  'يتحول إلى': ['converts to', 'se transforme en'],
+  يحفز: ['stimulates', 'stimule'],
+  يسبب: ['causes', 'cause'],
+  'يؤهب لـ': ['predisposes to', 'prédispose à'],
+  يفاقم: ['worsens', 'aggrave'],
+  'يختلط بـ': ['complicated by', 'se complique de'],
+  'يحمي من': ['protects from', 'protège de'],
+  'يتظاهر بـ': ['presents with', 'se manifeste par'],
+  'يُشخَّص بـ': ['diagnosed by', 'diagnostiqué par'],
+  'يُفرَّق عن': ['differs from', 'à distinguer de'],
+  'ينذر بـ': ['warns of', 'annonce'],
+  'يُعالَج بـ': ['treated with', 'traité par'],
+  'مضاد استطباب': ['contraindication', 'contre-indication'],
+  'أثره الجانبي': ['side effect', 'effet indésirable'],
+  'يتداخل مع': ['interacts with', 'interagit avec'],
+  يمنع: ['prevents', 'empêche'],
+  يسبق: ['precedes', 'précède'],
+  'يتطور إلى': ['progresses to', 'évolue vers'],
+  'مثال على': ['example of', 'exemple de'],
+  'يقارن بـ': ['compare with', 'à comparer à'],
+  'يرتبط بـ': ['related to', 'lié à'],
+  'افتح الطي': ['Open fold', 'Ouvrir le pli'],
+  احذف: ['Delete', 'Supprimer'],
+  'وسم هذا الكانفا كمدخل كلي': ['Tag as main entry', 'Marquer comme entrée'],
+  'اختر عقدة لتقرأ متنها.': ['Select a node to read it.', 'Choisissez un nœud.'],
+  'النوت: متن العنوان': ['Note body', 'Contenu de la note'],
+  'أو رابط https://': ['or an https:// link', 'ou un lien https://'],
+  'الكانفا الثانوي لهذه العقدة:': ['This node’s sub-canvas:', 'Sous-canevas du nœud :'],
+  بلا: ['None', 'Aucun'],
+  'أنشئ كانفا جديداً': ['New canvas', 'Nouveau canevas'],
+  'احذف العقدة': ['Delete node', 'Supprimer le nœud'],
+  'اضغط ثانية للتأكيد': ['Press again to confirm', 'Appuyez encore pour confirmer'],
+  'افتح الوسيط': ['Open media', 'Ouvrir le média'],
+  'تعذر عرض المجسم. استعمل ملف GLB سليماً.': [
+    'Cannot show the model. Use a valid GLB.',
+    'Modèle illisible. GLB valide requis.',
+  ],
+  'اسحب للتقليب، وقرّب بإصبعين أو بالعجلة.': [
+    'Drag to rotate. Pinch or scroll to zoom.',
+    'Glissez pour pivoter et zoomer à la molette.',
+  ],
+  'سطر لكل عقدة. مسافتان تجعلانه داخل السابق. العنوان: المتن': [
+    'One node per line. Two spaces nest. Title: body',
+    'Un nœud par ligne. Deux espaces imbriquent. Titre: texte',
+  ],
+  'حوّل إلى عقد': ['Make nodes', 'Créer les nœuds'],
+  'لا مداخل بعد. افتح كانفا ثانوياً في وضع التحرير ووسمه.': [
+    'No entries yet. Tag a sub-canvas in edit mode.',
+    'Aucune entrée. Marquez un sous-canevas.',
+  ],
+  'ابحث في العناوين والمتون': ['Search titles and notes', 'Chercher titres et notes'],
+  فارغة: ['empty', 'vide'],
+  'بلا ملف': ['no file', 'sans fichier'],
+  'بلا رابط': ['unlinked', 'sans lien'],
+  'لا ملاحظات.': ['No issues.', 'Aucune remarque.'],
+  'كيف تريد الاستيراد؟': ['How to import?', 'Comment importer ?'],
+  'أضفها إلى مكتبتي': ['Add to my library', 'Ajouter'],
+  'استبدل مكتبتي': ['Replace my library', 'Remplacer'],
+  'اضغط عقدة البداية ثم النهاية': ['Pick start node then end', 'Départ puis arrivée'],
+  'الملف أكبر من 20MB': ['File over 20MB', 'Fichier > 20 Mo'],
+  'تعذر الحفظ': ['Save failed', 'Échec d’enregistrement'],
+  'عامل خطر': ['Risk factor', 'Facteur de risque'],
+  'علم الأجنة': ['Embryology', 'Embryologie'],
+  'وبائيات وإحصاء': ['Epidemiology', 'Épidémiologie'],
+  أشعة: ['Radiology', 'Radiologie'],
+  'طب نفسي': ['Psychiatry', 'Psychiatrie'],
+  'أخلاقيات طبية': ['Ethics', 'Éthique'],
+  'ينشأ من': ['derives from', 'dérive de'],
+  يرفع: ['increases', 'augmente'],
+  يخفض: ['decreases', 'diminue'],
+  'يرتبط بمستقبل': ['binds receptor', 'se lie au récepteur'],
+  يصيب: ['infects', 'infecte'],
+  'ينتقل عبر': ['transmitted by', 'transmis par'],
+  'علاج الخط الأول له': ['first-line treatment', 'traitement de 1re intention'],
+  'هذا الرابط موجود': ['This link already exists', 'Ce lien existe déjà'],
+  إغلاق: ['Close', 'Fermer'],
+  اطوِ: ['Collapse', 'Replier'],
+  'ابسط هنا': ['Expand here', 'Déplier ici'],
+  'حذف الرابط': ['Delete link', 'Supprimer le lien'],
+  'أظهر الفرع': ['Show branch', 'Afficher la branche'],
+  'أخفِ الفرع': ['Hide branch', 'Masquer la branche'],
+  'راجعتها اليوم': ['Reviewed today', 'Révisé aujourd’hui'],
+  مسودة: ['Draft', 'Brouillon'],
+  'تغيّرت بعد المراجعة': ['Changed since review', 'Modifié après révision'],
+  'مراجعتها قديمة': ['Review outdated', 'Révision ancienne'],
+  مراجَعة: ['Reviewed', 'Révisé'],
+  'اسحب لربط': ['Drag to link', 'Glisser pour relier'],
+  'اعرض المجسم': ['Show model', 'Afficher le modèle'],
+  'اقرأ الطي هنا': ['Read fold here', 'Lire le pli ici'],
+  'عقدة جديدة': ['New node', 'Nouveau nœud'],
+  'هذا الطي فارغ.': ['This fold is empty.', 'Ce pli est vide.'],
+  بنيوية: ['Structural', 'Structurelles'],
+  وظيفية: ['Functional', 'Fonctionnelles'],
+  مرضية: ['Pathological', 'Pathologiques'],
+  سريرية: ['Clinical', 'Cliniques'],
+  علاجية: ['Therapeutic', 'Thérapeutiques'],
+  'تسلسل ومقارنة': ['Sequence and comparison', 'Séquence et comparaison'],
+  أخرى: ['Other', 'Autres'],
+  'تعذر الحفظ، صدّر نسخة': ['Save failed, export a copy', 'Échec, exportez une copie'],
+  'المصدر: ': ['Source: ', 'Source : '],
+  'تظهر أول 150 رابطاً من ': ['Showing the first 150 links of ', '150 premiers liens sur '],
+  '، اختر عقدة لرؤية روابطها.': [', select a node to see its links.', ', choisissez un nœud.'],
+  'المصدر (كتاب، صفحة، توصية، سنة)': [
+    'Source (book, page, guideline, year)',
+    'Source (livre, page, recommandation, année)',
+  ],
+  'صيغة غير معروفة': ['Unknown format', 'Format inconnu'],
+  'معرّف غير صالح': ['Invalid ID', 'Identifiant invalide'],
+  'عقدة غير صالحة': ['Invalid node', 'Nœud invalide'],
+  'معرّف عقدة مكرر: ': ['Duplicate node ID: ', 'Identifiant en double : '],
+  'مستورد: ': ['Imported: ', 'Importé : '],
+  'ضعها ككانفا ثانوي في الكانفا المفتوح': ['Add as sub-canvas here', 'Ajouter en sous-canevas ici'],
+  'تعذر الاستيراد: ': ['Import failed: ', 'Échec de l’import : '],
+  'لم يُنزّل الملف. انسخ النص واحفظه باسم med-arena.json': [
+    'Download failed. Copy the text and save it as med-arena.json',
+    'Échec. Copiez le texte dans med-arena.json',
+  ],
+  'حُدّثت من تبويب آخر': ['Updated from another tab', 'Mis à jour depuis un autre onglet'],
+  'نوع الرابط: اختر أو اكتب': ['Relation: pick or type', 'Relation : choisir ou saisir'],
+  'اربط بأي عقدة في المكتبة:': [
+    'Link to any node in the library:',
+    'Relier à un nœud de la bibliothèque :',
+  ],
+  اربط: ['Link', 'Relier'],
+  'احذف الكانفا اليتيم': ['Delete orphan canvas', 'Supprimer le canevas orphelin'],
+  'لمن هذا الملف؟': ['Who is this file for?', 'Pour qui est ce fichier ?'],
+  'لزميل (دون تقدمي)': ['A colleague (without my progress)', 'Un collègue (sans ma progression)'],
+  'نسخة احتياطية لي (مع تقدمي)': ['My backup (with progress)', 'Ma sauvegarde (avec progression)'],
+  'شرط أو ملاحظة على الرابط': ['Condition or note on the link', 'Condition ou note sur le lien'],
+  عقدة: ['node', 'nœud'],
+  رابط: ['link', 'lien'],
+  '(وسيط مرفق: راجعه في التطبيق)': [
+    '(attached media: see the app)',
+    '(média joint : voir l’application)',
+  ],
+  'لا بطاقات مستحقة الآن.': ['No cards due.', 'Aucune carte à réviser.'],
+  'المستحق: ': ['Due: ', 'À réviser : '],
+  '، بطاقة ': [', card: ', ', carte : '],
+  'أظهر الجواب': ['Show answer', 'Voir la réponse'],
+  نسيت: ['Forgot', 'Oublié'],
+  تذكرت: ['Remembered', 'Retenu'],
+  'أي كانفا من ملف زميلك؟': ['Which canvas from the file?', 'Quel canevas du fichier ?'],
+  أضف: ['Add', 'Ajouter'],
+  'سيُمحى تقدم «مراجعة اليوم» وكل علامات «أتقنتها» في هذا المتصفح. العقد والروابط لا تتغير.': [
+    'Review progress and mastered marks in this browser will be erased. Nodes and links stay.',
+    'La progression et les marques « maîtrisé » seront effacées. Nœuds et liens restent.',
+  ],
+  'نعم، صفّر التقدم': ['Yes, reset', 'Oui, réinitialiser'],
+  'صُفّر التقدم': ['Progress reset', 'Progression réinitialisée'],
+  'الحفظ غير متاح، صدّر عملك': [
+    'Saving unavailable, export your work',
+    'Sauvegarde impossible, exportez',
+  ],
+  'تنبيه الخصوصية: لا تُدخل اسم مريض أو رقم ملفه أو صورته أو أي بيان يعرّف به. البيانات هنا غير مشفّرة.':
+    [
+      'Privacy: never enter a patient’s name, file number, photo or other identifier. Data here is not encrypted.',
+      'Confidentialité : aucun nom, numéro de dossier, photo ou identifiant de patient. Données non chiffrées.',
+    ],
+  'أضف من قالب…': ['Add from template…', 'Ajouter un modèle…'],
+  'رتّب تلقائياً': ['Auto arrange', 'Organiser'],
+  'تصفية الروابط': ['Filter links', 'Filtrer les liens'],
+  'أنواع الروابط الظاهرة': ['Visible link types', 'Types de liens affichés'],
+  'لم تصدّر نسخة منذ أسبوع: صدّر الآن': [
+    'No export for a week: export now',
+    'Aucun export depuis une semaine : exporter',
+  ],
+  'اسم المرض': ['Disease name', 'Nom de la maladie'],
+  السبب: ['Cause', 'Cause'],
+  الأعراض: ['Symptoms', 'Symptômes'],
+  التشخيص: ['Diagnosis', 'Diagnostic'],
+  العلاج: ['Treatment', 'Traitement'],
+  المضاعفات: ['Complications', 'Complications'],
+  'اسم الدواء': ['Drug name', 'Nom du médicament'],
+  الاستطباب: ['Indication', 'Indication'],
+  'آلية العمل': ['Mechanism', 'Mécanisme'],
+  'مضاد الاستطباب': ['Contraindication', 'Contre-indication'],
+  'الأثر الجانبي': ['Side effect', 'Effet indésirable'],
+  التداخلات: ['Interactions', 'Interactions'],
+  'حالة (دون هوية)': ['Case (anonymous)', 'Cas (anonyme)'],
+  الشكوى: ['Complaint', 'Motif'],
+  السوابق: ['History', 'Antécédents'],
+  'التشخيص التفريقي': ['Differential', 'Diagnostic différentiel'],
+  الفحوص: ['Tests', 'Examens'],
+  الخطة: ['Plan', 'Plan'],
+  'اسم الإجراء': ['Procedure name', 'Nom de l’acte'],
+  'مضادات الاستطباب': ['Contraindications', 'Contre-indications'],
+  التحضير: ['Preparation', 'Préparation'],
+  الخطوات: ['Steps', 'Étapes'],
+  المتابعة: ['Follow-up', 'Suivi'],
+  إجراء: ['Procedure', 'Acte'],
+  'محتوى دراسي يكتبه المستخدم، وليس مرجعاً لقرار علاجي.': [
+    'Study notes written by the user, not a basis for treatment decisions.',
+    'Notes d’étude, pas une base de décision thérapeutique.',
+  ],
+  'أو صدّر جزءاً فقط (كانفا وما بداخله):': [
+    'Or export only a part (a canvas and its contents):',
+    'Ou exporter une partie (un canevas et son contenu) :',
+  ],
+  'صدّر هذا الكانفا': ['Export this canvas', 'Exporter ce canevas'],
+};
+
+let LANG = 'ar';
+
+const DIR = () => (LANG === 'ar' ? 'rtl' : 'ltr');
+
+const AR = () => (LANG === 'ar' ? ' ← ' : ' → ');
+
+const SEP = () => (LANG === 'ar' ? '، ' : ', ');
+
+const unT = (v) =>
+  Object.values(RELS)
+    .flatMap((g) => g.slice(1))
+    .find((r) => translate(r) === v) || v;
+
+const translate = (s) => (LANG === 'ar' ? s : TRANSLATIONS[s]?.[li() - 1] || s);
+
+const B = {
+  bRev: 'مراجعة اليوم|Daily review|Révision|بطاقات بتكرار متباعد|Spaced repetition cards|Répétition espacée',
+  bRead: 'قراءة|Read|Lire|عرض المتون دون تعديل|View without editing|Consulter',
+  bEdit: 'تحرير|Edit|Éditer|إضافة العقد والروابط وتعديلها|Add and change nodes and links|Modifier',
+  bLin: 'خطي / كانفا|Outline / canvas|Plan / canevas|التبديل بين الشجرة والخريطة|Switch tree and map|Arbre ou carte',
+  bQuiz:
+    'اختبرني|Quiz me|Teste-moi|يخفي العناوين والعلاقات، اضغط لكشفها|Hides titles and relations; tap to reveal|Masque titres et relations',
+  bHubs: 'المداخل الكلية|Main entries|Entrées|الكانفات الموسومة|Tagged canvases|Canevas marqués',
+  bFind: 'بحث|Search|Chercher|يبحث في كل المكتبة|Search the library|Toute la bibliothèque',
+  bAudit:
+    'تدقيق|Audit|Audit|الفارغ والمعزول والمكرر والحلقات|Empty, isolated, duplicate, cycles|Vides, isolés, doublons, cycles',
+  bReset:
+    'تصفير التقدم|Reset progress|Réinitialiser|يمحو المراجعة وعلامات أتقنتها|Clear review and mastered marks|Efface la progression',
+  bAnki:
+    'تصدير Anki|Export Anki|Exporter Anki|بطاقات من العقد والروابط|Cards from nodes and links|Cartes des nœuds et liens',
+  bGuide:
+    'تتبّع الروابط|Guided path|Parcours|يسير رابطاً رابطاً من العقدة المختارة|Walk link by link|Suivre les liens',
+  bUndo: 'تراجع|Undo|Annuler|يلغي آخر تغيير|Revert last change|Revenir en arrière',
+  bEx: 'مثال القلب|Heart example|Exemple cœur|يضيف مثال القلب إلى مكتبتك|Add the heart example|Ajouter l’exemple',
+  bHelp:
+    'دليل الأزرار والروابط|Buttons & links|Boutons et liens|هذه النافذة|This window|Cette fenêtre',
+  bOut: 'تصدير JSON|Export JSON|Exporter JSON|ينزّل المكتبة كلها|Download the library|Télécharger',
+  bIn: 'استيراد|Import|Importer|إضافة ملف أو استبدال المكتبة|Add or replace from file|Depuis un fichier',
+  bAdd: 'أضف عقدة|Add node|Ajouter|عقدة بالنوع المختار|New node of chosen type|Nouveau nœud',
+  bLink: 'اربط عقدتين|Link nodes|Relier|رابط بالنوع المختار|Link with chosen relation|Lien typé',
+};
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  for (const id in B) {
+    const p = B[id].split('|');
+    $(id).textContent = p[li()];
+    $(id).title = p[li() + 3];
+  }
+  $('form').replaceChildren(
+    ...Object.keys(FORMS).map((k) =>
+      makeElement('option', translate(FORMS[k]), {
+        value: k,
+      }),
+    ),
+  );
+  $('rel').replaceChildren(
+    ...Object.entries(RELS).map(([g, a]) => {
+      const o = makeElement('optgroup', '', {
+        label: translate(g),
+      });
+      a.slice(1).forEach((r) =>
+        o.append(
+          makeElement('option', translate(r), {
+            value: r,
+          }),
+        ),
+      );
+      return o;
+    }),
+  );
+  $('dNo').textContent = translate('إغلاق');
+  $('msg').textContent = canSave ? '' : translate('الحفظ غير متاح، صدّر عملك');
+  [...tp.options].forEach((o) => (o.textContent = translate(o.value || 'أضف من قالب…')));
+  arrangeBtn.textContent = translate('رتّب تلقائياً');
+  filterBtn.textContent = translate('تصفية الروابط');
+  nag.textContent = translate('لم تصدّر نسخة منذ أسبوع: صدّر الآن');
+  dls.replaceChildren(
+    ...Object.values(RELS).flatMap((g) =>
+      g.slice(1).map((r) =>
+        makeElement('option', '', {
+          value: translate(r),
+        }),
+      ),
+    ),
+  );
+}
+
+/* ====================================================================
+   5. Data model
+   ==================================================================== */
+
+const currentCanvas = () => library[path[path.length - 1]];
+
+const createCanvas = (t) => ({
+  t,
+  tag: false,
+  nodes: [],
+  links: [],
+});
+
+/** Adds a node in the first free slot. */
+function addNode(c, t, form, cat, note) {
+  let i = 0;
+  while (
+    c.nodes.some(
+      (o) =>
+        Math.abs(o.x - 25 - (i % 4) * 220) < 175 &&
+        Math.abs(o.y - 25 - Math.floor(i / 4) * 160) < 92,
+    )
+  )
+    i++;
+  const n = {
+    id: uid(),
+    t,
+    form: form || 'text',
+    cat: cat || 'مفهوم',
+    note: note || '',
+    src: '',
+    cv: null,
+    x: 25 + (i % 4) * 220,
+    y: 25 + Math.floor(i / 4) * 160,
+  };
+  c.nodes.push(n);
+  return n;
+}
+
+/** Creates the inner canvas of a node on demand. */
+function ensureSubCanvas(n, id) {
+  id = id || uid();
+  library[id] = library[id] || createCanvas(n.t);
+  n.cv = id;
+  return library[id];
+}
+
+/** Upgrades files of the old format. */
+function fromV1(N) {
+  const out = {};
+  for (const id in N) {
+    const o = N[id];
+    if (id !== 'root' && !o.kids.length) continue;
+    const c = (out[id] = createCanvas(o.t));
+    c.nodes = o.kids.map((k) => {
+      const q = N[k],
+        m = q.media[0] || {};
+      return {
+        id: k,
+        t: q.t,
+        form: m.k === 'img' ? 'img' : m.src ? 'video' : 'text',
+        cat:
+          {
+            disease: 'مرض',
+            sign: 'عرض أو علامة',
+            test: 'فحص',
+            drug: 'دواء',
+          }[q.type] || 'مفهوم',
+        note: q.text + (q.src ? '\nالمصدر: ' + q.src : ''),
+        src: m.src || '',
+        cv: q.kids.length ? k : null,
+        x: q.x,
+        y: q.y,
+      };
+    });
+    c.links = o.edges;
+  }
+  return out;
+}
+
+const ch = () => {
+  save();
+  draw();
+};
+
+const dup = (l, a, b, r, w = l?.[3] || '') => {
+  const d = Object.values(library).some((k) =>
+    k.links.some((o) => o !== l && o[0] === a && o[1] === b && o[2] === r && (o[3] || '') === w),
+  );
+  if (d) $('msg').textContent = translate('هذا الرابط موجود');
+  return d;
+};
+
+const addLink = (c, a, b, r) => {
+  if (
+    a !== b &&
+    !Object.values(library).some((k) =>
+      k.links.some((l) => l[0] === a && l[1] === b && l[2] === r && !l[3]),
+    )
+  )
+    c.links.push([a, b, r]);
+};
+
+const all = () => Object.entries(library).flatMap(([k, c]) => c.nodes.map((n) => [k, n]));
+
+const owner = (k) => all().find(([, n]) => n.cv === k);
+
+const nm = (k) => (k === 'root' ? library.root.t : owner(k)?.[1].t || library[k].t);
+
+function realPath(k) {
+  const q = [['root']],
+    seen = new Set(['root']);
+  for (const p of q) {
+    const l = p[p.length - 1];
+    if (l === k) return p;
+    for (const n of library[l].nodes)
+      if (n.cv && library[n.cv] && !seen.has(n.cv)) {
+        seen.add(n.cv);
+        q.push([...p, n.cv]);
+      }
+  }
+  return ['root', k];
+}
+
+function chain(c, list, rel) {
+  const y0 = c.nodes.length ? Math.max(...c.nodes.map((n) => n.y)) + 150 : 0;
+  const a = list.map(([t, cat, note], i) => {
+    const n = addNode(c, t, 'text', cat, note);
+    n.x = 30 + i * 235;
+    n.y = y0 + 50 + (i % 2) * 200;
+    return n;
+  });
+  rel.forEach((r, i) => r && c.links.push([a[i].id, a[i + 1].id, r]));
+  return a;
+}
+
+const index = () => nodeIndex || (nodeIndex = new Map(all().map((x) => [x[1].id, x])));
+
+const find = (id) => {
+  let h = index().get(id);
+  if (!h) {
+    nodeIndex = null;
+    h = index().get(id);
+  }
+  return h;
+};
+
+const ttl = (i) => find(i)?.[1].t || '؟';
+
+function clean() {
+  const ids = new Set(all().map(([, n]) => n.id));
+  for (const c of Object.values(library))
+    c.links = c.links.filter((l) => ids.has(l[0]) && ids.has(l[1]));
+}
+
+/* ====================================================================
+   6. Saving and undo
+   ==================================================================== */
+
+/** Saves the library and notifies other tabs. */
+function persist() {
+  nodeIndex = null;
+  if (!db || !canSave) return;
+  try {
+    const tx = db.transaction('s', 'readwrite');
+    tx.objectStore('s').put(library, 'mox');
+    tx.oncomplete = () => syncChannel?.postMessage(1);
+    tx.onabort = () => ($('msg').textContent = translate('تعذر الحفظ، صدّر نسخة'));
+  } catch (e) {
+    $('msg').textContent = translate('تعذر الحفظ');
+  }
+}
+
+let snap = '';
+
+/** Records an undo step, then saves. */
+function save() {
+  const s = JSON.stringify(library);
+  if (snap && s !== snap) {
+    undoHistory.push(snap);
+    while (
+      undoHistory.length > 15 ||
+      (undoHistory.length > 1 && undoHistory.reduce((a, x) => a + x.length, 0) > 4e7)
+    )
+      undoHistory.shift();
+  }
+  snap = s;
+  persist();
+}
+
+function undoLastChange() {
+  if (!undoHistory.length) return;
+  library = JSON.parse(undoHistory.pop());
+  snap = JSON.stringify(library);
+  persist();
+  selectedNode = linkSource = null;
+  draw();
+}
+
+const mem = (k, v) => {
+  try {
+    return v === undefined ? +localStorage.getItem(k) : localStorage.setItem(k, v);
+  } catch (e) {
+    return 0;
+  }
+};
+
+/* ====================================================================
+   7. Navigation and dialogs
+   ==================================================================== */
+
+/** Opens the inner canvas of a node. */
+function enter(id) {
+  path.push(id);
+  selectedNode = linkSource = null;
+  draw();
+}
+
+function pick(n) {
+  if (isLinkMode) {
+    if (!linkSource) linkSource = n.id;
+    else {
+      const o = vis(currentCanvas()).out,
+        a = o.find((q) => q.n.id === linkSource),
+        b = o.find((q) => q.n.id === n.id),
+        c = a && b && a.c === b.c ? a.c : currentCanvas();
+      if (linkSource !== n.id) {
+        addLink(c, linkSource, n.id, $('rel').value);
+        save();
+      }
+      linkSource = null;
+      isLinkMode = false;
+      $('msg').textContent = '';
+    }
+  } else selectedNode = n.id;
+  draw();
+}
+
+const show = (...x) => {
+  $('dBody').replaceChildren(...x);
+  if (!$('dlg').open) $('dlg').showModal();
+};
+
+function closeDialog() {
+  return $('dlg').close();
+}
+
+const jump = (k, label, id) =>
+  createButton(label, () => {
+    $('dlg').close();
+    path = realPath(k);
+    selectedNode = id || null;
+    draw();
+  });
+
+function setReadMode() {
+  isEditMode = isLinkMode = false;
+  linkSource = null;
+  draw();
+}
+
+function setEditMode() {
+  isEditMode = true;
+  isQuizMode = false;
+  draw();
+}
+
+function toggleLinearView() {
+  isLinearView = !isLinearView;
+  isLinkMode = isQuizMode = false;
+  draw();
+}
+
+function toggleQuiz() {
+  REV.clear();
+  isQuizMode = !isQuizMode;
+  isEditMode = isLinkMode = isLinearView = false;
+  selectedNode = null;
+  draw();
+}
+
+function toggleLinkMode() {
+  isLinkMode = !isLinkMode;
+  linkSource = null;
+  isLinearView = false;
+  $('msg').textContent = isLinkMode ? translate('اضغط عقدة البداية ثم النهاية') : '';
+  draw();
+}
+
+function goto(id) {
+  const f = all().find(([, n]) => n.id === id);
+  if (!f) return;
+  $('dlg').close();
+  path = realPath(f[0]);
+  selectedNode = id;
+  draw();
+}
+
+const hash = () => goto(location.hash.slice(3));
+
+/* ====================================================================
+   8. Camera: zoom and centering
+   ==================================================================== */
+
+const VW = {};
+
+let G = null;
+
+let camera = null;
+
+const clampK = (k) => Math.min(4, Math.max(0.05, k));
+
+function apply() {
+  if (!camera) return;
+  const { v, map, view: t } = camera;
+  map.style.transform = `translate(${t.x}px,${t.y}px) scale(${t.k})`;
+  const g = 28 * t.k * (t.k < 0.4 ? 4 : 1);
+  v.style.backgroundSize = `${g}px ${g}px`;
+  v.style.backgroundPosition = `${t.x}px ${t.y}px`;
+  camera.pct.textContent = Math.round(t.k * 100) + '%';
+  mini();
+}
+
+function zoom(f, px, py) {
+  const { v, view: t } = camera;
+  px ??= v.clientWidth / 2;
+  py ??= v.clientHeight / 2;
+  const k = clampK(t.k * f),
+    r = k / t.k;
+  t.x = px - (px - t.x) * r;
+  t.y = py - (py - t.y) * r;
+  t.k = k;
+  apply();
+}
+
+function centre(x, y) {
+  const { v, view: t } = camera;
+  t.x = v.clientWidth / 2 - x * t.k;
+  t.y = v.clientHeight / 2 - y * t.k;
+  apply();
+}
+
+const seenOn = (x, y) => {
+  const { v, view: t } = camera,
+    a = x * t.k + t.x,
+    b = y * t.k + t.y;
+  return (
+    a > -20 && b > -20 && a + 175 * t.k < v.clientWidth + 20 && b + 92 * t.k < v.clientHeight + 20
+  );
+};
+
+function bounds() {
+  const o = camera.out;
+  if (!o.length)
+    return {
+      x: 0,
+      y: 0,
+      w: 175,
+      h: 92,
+    };
+  const X = o.map((q) => q.n.x),
+    Y = o.map((q) => q.n.y + q.dy),
+    x = Math.min(...X),
+    y = Math.min(...Y);
+  return {
+    x,
+    y,
+    w: Math.max(...X) + 175 - x,
+    h: Math.max(...Y) + 92 - y,
+  };
+}
+
+/** Fits the canvas into the screen. */
+function fit(min = 0.05) {
+  const { v, view: t } = camera,
+    b = bounds(),
+    k = Math.min(1, (v.clientWidth - 40) / b.w, (v.clientHeight - 40) / b.h);
+  t.k = clampK(Math.max(min, k));
+  const f = camera.out[0]?.n;
+  if (k < min && f) centre(f.x + 87, f.y + 46);
+  else centre(b.x + b.w / 2, b.y + b.h / 2);
+}
+
+function mini() {
+  const m = camera.mm,
+    g = m.getContext('2d'),
+    { v, view: t, out } = camera,
+    b = bounds(),
+    x0 = Math.min(b.x, -t.x / t.k),
+    y0 = Math.min(b.y, -t.y / t.k),
+    x1 = Math.max(b.x + b.w, (v.clientWidth - t.x) / t.k),
+    y1 = Math.max(b.y + b.h, (v.clientHeight - t.y) / t.k),
+    z = Math.min(m.width / (x1 - x0), m.height / (y1 - y0));
+  m._m = {
+    x0,
+    y0,
+    z,
+  };
+  g.clearRect(0, 0, m.width, m.height);
+  g.fillStyle = g.strokeStyle = getComputedStyle(v).getPropertyValue('--acc');
+  for (const q of out)
+    g.fillRect(
+      (q.n.x - x0) * z,
+      (q.n.y + q.dy - y0) * z,
+      Math.max(2, 175 * z),
+      Math.max(2, 92 * z),
+    );
+  g.strokeRect(
+    (-t.x / t.k - x0) * z,
+    (-t.y / t.k - y0) * z,
+    (v.clientWidth / t.k) * z,
+    (v.clientHeight / t.k) * z,
+  );
+}
+
+/* ====================================================================
+   9. Canvas and outline rendering
+   ==================================================================== */
+
+function mount(v, c, map, out) {
+  const id = path[path.length - 1],
+    fresh = !VW[id],
+    view =
+      VW[id] ||
+      (VW[id] = {
+        x: 0,
+        y: 0,
+        k: 1,
+      });
+  v.classList.add('cv');
+  const hud = makeElement('div', '', {
+      className: 'hud',
+    }),
+    pct = createButton('100%', () => zoom(1 / camera.view.k)),
+    mm = makeElement('canvas', '', {
+      width: 150,
+      height: 100,
+      className: 'mm',
+    });
+  hud.append(
+    createButton('+', () => zoom(1.25)),
+    pct,
+    createButton('−', () => zoom(0.8)),
+    createButton('⛶', () => fit()),
+  );
+  mm.onclick = (e) => {
+    const r = mm.getBoundingClientRect(),
+      m = mm._m;
+    centre(m.x0 + (e.clientX - r.left) / m.z, m.y0 + (e.clientY - r.top) / m.z);
+  };
+  v.append(hud, mm);
+  camera = {
+    v,
+    c,
+    map,
+    out,
+    view,
+    pct,
+    mm,
+  };
+  if (fresh) fit(0.6);
+  else apply();
+  const s = out.find((q) => q.n.id === selectedNode);
+  if (s && !seenOn(s.n.x, s.n.y + s.dy)) centre(s.n.x + 87, s.n.y + s.dy + 46);
+}
+
+const closeMenu = () => {
+  document.querySelector('.rm')?.remove();
+};
+
+function relMenu(e, a, b, old) {
+  closeMenu();
+  const { v } = camera,
+    m = makeElement('div', '', {
+      className: 'rm',
+      dir: DIR(),
+    }),
+    nm2 = (id) => camera.out.find((q) => q.n.id === id)?.n.t || '';
+  const has = () => Object.values(library).find((k) => k.links.includes(old)),
+    done2 = () => {
+      closeMenu();
+      ch();
+    };
+  const head = makeElement('div', '', {
+      className: 'rh',
+    }),
+    title = makeElement('b', nm2(a) + AR() + nm2(b));
+  head.append(
+    title,
+    createButton('⇄', () => {
+      if (old && dup(old, b, a, old[2])) return;
+      [a, b] = [b, a];
+      if (old) {
+        old[0] = a;
+        old[1] = b;
+        save();
+      }
+      title.textContent = nm2(a) + AR() + nm2(b);
+      if (old) {
+        draw();
+        relMenu(e, a, b, old);
+      }
+    }),
+    createButton('✕', closeMenu),
+  );
+  m.append(head);
+  for (const g in RELS) {
+    const [col, ...list] = RELS[g],
+      row = makeElement('div', '', {
+        className: 'rg',
+      });
+    row.append(makeElement('small', translate(g)));
+    for (const r of list) {
+      const x = createButton(
+        translate(r),
+        () => {
+          if (old && has()) {
+            if (!dup(old, a, b, r)) old[2] = r;
+          } else {
+            const A = camera.out.find((q) => q.n.id === a),
+              B = camera.out.find((q) => q.n.id === b),
+              c = A && B && A.c === B.c ? A.c : currentCanvas();
+            addLink(c, a, b, r);
+          }
+          done2();
+        },
+        old?.[2] === r,
+      );
+      x.style.borderColor = col;
+      row.append(x);
+    }
+    m.append(row);
+  }
+  if (old)
+    m.append(
+      createButton(translate('حذف الرابط'), () => {
+        const k = has();
+        if (k) k.links = k.links.filter((l) => l !== old);
+        done2();
+      }),
+    );
+  v.append(m);
+  const R = v.getBoundingClientRect();
+  m.style.left =
+    Math.max(4, Math.min(e.clientX - R.left, v.clientWidth - m.offsetWidth - 4)) + 'px';
+  m.style.top =
+    Math.max(4, Math.min(e.clientY - R.top, v.clientHeight - m.offsetHeight - 4)) + 'px';
+}
+
+function renderView() {
+  $('bRead').className = isEditMode ? '' : 'on';
+  $('bEdit').className = isEditMode ? 'on' : '';
+  $('bQuiz').className = isQuizMode ? 'on' : '';
+  $('bLink').className = isLinkMode ? 'on' : '';
+  $('tools').hidden = !isEditMode;
+  for (const id of ['bUndo', 'bEx', 'bIn']) if ($(id)) $(id).hidden = !isEditMode;
+  $('path').replaceChildren(
+    ...path.map((id, i) =>
+      createButton(
+        nm(id),
+        () => {
+          path = path.slice(0, i + 1);
+          selectedNode = linkSource = null;
+          draw();
+        },
+        i === path.length - 1,
+      ),
+    ),
+  );
+  const v = $('view'),
+    c = currentCanvas();
+  v.replaceChildren();
+  v.className = isQuizMode ? 'quiz' : '';
+  isLinearView ? linear(v, c) : canvas(v, c);
+  side();
+}
+
+const grp = (l) => Object.keys(RELS).find((g) => RELS[g].includes(l)) || 'أخرى';
+
+function vis(c) {
+  const out = c.nodes.map((n) => ({
+      n,
+      c,
+      dy: 0,
+    })),
+    boxes = [],
+    seen = new Set([c]);
+  let y = Math.max(0, ...c.nodes.map((n) => n.y + 130)) + 20;
+  for (const p of c.nodes) {
+    const s = library[p.cv];
+    if (!unf.has(p.id) || !s || seen.has(s)) continue;
+    seen.add(s);
+    const xs = s.nodes.map((n) => n.x),
+      ys = s.nodes.map((n) => n.y),
+      x0 = Math.min(0, ...xs),
+      y0 = Math.min(0, ...ys),
+      H = Math.max(100, ...ys.map((q) => q - y0 + 110)) + 50,
+      W = Math.max(400, ...xs.map((q) => q - x0 + 220));
+    s.nodes.forEach((n) =>
+      out.push({
+        n,
+        c: s,
+        dy: y + 30 - y0,
+      }),
+    );
+    boxes.push({
+      id: p.id,
+      t: p.t,
+      x: x0 - 20,
+      y,
+      H,
+      W,
+    });
+    y += H + 20;
+  }
+  const L = Object.values(library).flatMap((k) => k.links),
+    hide = new Set();
+  for (const root of COL) {
+    const q = [root],
+      seen = new Set(q);
+    while (q.length) {
+      const a = q.pop();
+      for (const [f, t] of L)
+        if (f === a && !seen.has(t)) {
+          seen.add(t);
+          hide.add(t);
+          q.push(t);
+        }
+    }
+  }
+  return {
+    out: out.filter((o) => !hide.has(o.n.id)),
+    boxes,
+    y,
+  };
+}
+
+/** Draws nodes and links. */
+function canvas(v, c) {
+  const { out, boxes } = vis(c),
+    map = makeElement('div', '', {
+      id: 'map',
+      className: isEditMode ? 'edit' : '',
+    });
+  for (const b of boxes) {
+    const d = makeElement('div', '↳ ', {
+      dir: DIR(),
+    });
+    const bt = makeElement('b', b.t, {
+      className: REV.has(b.id) ? '' : 'h',
+    });
+    bt.dataset.box = b.id;
+    d.append(bt);
+    d.style.cssText = `position:absolute;left:${b.x}px;top:${b.y}px;width:${b.W}px;height:${b.H}px;border:2px dashed var(--acc);border-radius:10px;padding:2px 10px`;
+    map.append(d);
+  }
+  const NS = 'http://www.w3.org/2000/svg',
+    svg = document.createElementNS(NS, 'svg');
+  map.append(svg);
+  const mk = (t, a, x) => {
+    const e = document.createElementNS(NS, t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    if (x) e.textContent = x;
+    svg.append(e);
+    return e;
+  };
+  const P = new Map(
+      out.map((o) => [
+        o.n.id,
+        {
+          x: o.n.x,
+          y: o.n.y + o.dy,
+        },
+      ]),
+    ),
+    at = {};
+  for (const L of Object.values(library).flatMap((k) => k.links)) {
+    const [a, b, l] = L;
+    const A = P.get(a),
+      B = P.get(b);
+    if (!A || !B || HG.has(grp(l))) continue;
+    let x = A.x + 87,
+      y = A.y + 46,
+      dx = B.x - A.x,
+      dy = B.y - A.y,
+      f = Math.min(0.5, 1 / Math.max(Math.abs(dx) / 92, Math.abs(dy) / 50, 0.01)),
+      col = (Object.values(RELS).find((g) => g.includes(l)) || ['#6b7f88'])[0],
+      k = [a, b].sort(),
+      i = (at[k] = (at[k] || 0) + 1);
+    const sh = (a < b ? 1 : -1) * Math.ceil((i - 1) / 2) * (i % 2 ? -1 : 1) * 34,
+      len = Math.hypot(dx, dy) || 1;
+    x -= (dy / len) * sh;
+    y += (dx / len) * sh;
+    mk('line', {
+      x1: x + dx * f,
+      y1: y + dy * f,
+      x2: x + dx * (1 - f),
+      y2: y + dy * (1 - f),
+      stroke: col,
+    });
+    mk('circle', {
+      cx: x + dx * (1 - f),
+      cy: y + dy * (1 - f),
+      r: 5,
+      fill: col,
+    });
+    const hit = mk('line', {
+        x1: x + dx * f,
+        y1: y + dy * f,
+        x2: x + dx * (1 - f),
+        y2: y + dy * (1 - f),
+        class: 'hit',
+      }),
+      lab = mk(
+        'text',
+        {
+          x: x + dx / 2,
+          y: y + dy / 2,
+          'text-anchor': 'middle',
+          direction: DIR(),
+        },
+        isQuizMode && !REV.has(L) ? '؟' : translate(l),
+      );
+    const act = (e) => {
+      if (isQuizMode) {
+        REV.add(L);
+        lab.textContent = translate(l);
+      } else if (isEditMode) relMenu(e, L[0], L[1], L);
+    };
+    hit.onclick = lab.onclick = act;
+  }
+  for (const { n, dy } of out) {
+    const d = makeElement('div', '', {
+      dir: 'auto',
+      className:
+        'n' + (n.id === (linkSource || selectedNode) ? ' sel' : '') + (done[n.id] ? ' done' : ''),
+      tabIndex: 0,
+    });
+    d.style.cssText = `left:${n.x}px;top:${n.y + dy}px`;
+    const t = makeElement('b', n.t, {
+      className: REV.has(n.id) ? '' : 'h',
+    });
+    d.append(makeElement('small', translate(n.cat) + SEP() + translate(FORMS[n.form])), t);
+    if (n.cv) {
+      d.append(
+        createButton(translate('افتح الطي'), (e) => {
+          e.stopPropagation();
+          enter(n.cv);
+        }),
+      );
+      if (!dy)
+        d.append(
+          createButton(unf.has(n.id) ? translate('اطوِ') : translate('ابسط هنا'), (e) => {
+            e.stopPropagation();
+            unf.has(n.id) ? unf.delete(n.id) : unf.add(n.id);
+            draw();
+          }),
+        );
+    }
+    const open = () => {
+      if (isQuizMode && t.className) {
+        t.className = '';
+        REV.add(n.id);
+        map.querySelectorAll(`[data-box="${n.id}"]`).forEach((x) => (x.className = ''));
+        return;
+      }
+      pick(n);
+    };
+    d.onkeydown = (e) => {
+      if (e.key === 'Enter' && e.target === d) open();
+    };
+    if (isEditMode)
+      for (const side of ['r', 'l', 't', 'b'])
+        d.append(
+          makeElement('i', '', {
+            className: 'port ' + side,
+            title: translate('اسحب لربط'),
+          }),
+        );
+    d._n = n;
+    d._dy = dy;
+    d._open = open;
+    d.onfocus = () => {
+      if (!G && !seenOn(n.x, n.y + dy)) centre(n.x + 87, n.y + dy + 46);
+    };
+    map.append(d);
+  }
+  v.append(map);
+  mount(v, c, map, out);
+}
+
+/** Alternative outline view. */
+function linear(v, c) {
+  const box = makeElement('div');
+  box.style.padding = '12px';
+  if (isEditMode) {
+    const a = makeElement('textarea', '', {
+      rows: 4,
+      placeholder: translate('سطر لكل عقدة. مسافتان تجعلانه داخل السابق. العنوان: المتن'),
+    });
+    a.style.width = '100%';
+    box.append(
+      a,
+      createButton(translate('حوّل إلى عقد'), () => {
+        const st = [
+          {
+            c,
+          },
+        ];
+        for (const s of a.value.split('\n')) {
+          if (!s.trim()) continue;
+          const d = Math.min(
+              Math.floor(s.match(/^\s*/)[0].replace(/\t/g, '  ').length / 2),
+              st.length - 1,
+            ),
+            [t, ...r] = s.trim().split(/:(?!\/\/)/);
+          st.length = d + 1;
+          const host = st[d].c || ensureSubCanvas(st[d].n);
+          st.push({
+            n: addNode(
+              host,
+              t.trim() || translate('عقدة جديدة'),
+              'text',
+              'مفهوم',
+              r.join(':').trim(),
+            ),
+          });
+        }
+        ch();
+      }),
+    );
+  }
+  const walk = (c, d, seen) => {
+    for (const n of c.nodes) {
+      const row = makeElement('div', '', {
+        className: 'row',
+      });
+      row.style.marginInlineStart = d * 22 + 'px';
+      row.append(
+        createButton(
+          n.t,
+          () => {
+            if (c !== currentCanvas())
+              path = realPath(Object.keys(library).find((k) => library[k] === c));
+            selectedNode = n.id;
+            draw();
+          },
+          n.id === selectedNode,
+        ),
+      );
+      if (n.cv)
+        row.append(
+          ' ',
+          createButton(translate('افتح الطي'), () => enter(n.cv)),
+        );
+      box.append(row);
+      if (n.cv && !seen.has(n.cv) && d < 20) walk(library[n.cv], d + 1, new Set(seen).add(n.cv));
+    }
+  };
+  walk(c, 0, new Set([path[path.length - 1]]));
+  v.append(box);
+}
+
+/** Redraws the whole interface. */
+function draw() {
+  nodeIndex = null;
+  if (!snap) snap = JSON.stringify(library);
+  path = path.filter((k) => library[k]);
+  renderView();
+  renderStats();
+  renderNodeTools();
+  renderBadges();
+}
+
+function lrow(c, l) {
+  const d = makeElement('div', '', {
+    className: 'row',
+  });
+  d.append(
+    createButton(ttl(l[0]), () => goto(l[0])),
+    ' ' + translate(l[2]) + ' ',
+    createButton(ttl(l[1]), () => goto(l[1])),
+  );
+  if (l[3]) d.append(makeElement('small', ' (' + l[3] + ')'));
+  if (isEditMode) {
+    const r = makeElement('input', '', {
+      value: translate(l[2]),
+      onchange: () => {
+        const v = unT(r.value.trim());
+        if (v && !dup(l, l[0], l[1], v)) {
+          l[2] = v;
+          ch();
+        } else r.value = translate(l[2]);
+      },
+    });
+    r.setAttribute('list', 'rels');
+    const w = makeElement('input', '', {
+      value: l[3] || '',
+      placeholder: translate('شرط أو ملاحظة على الرابط'),
+      onchange: () => {
+        if (!dup(l, l[0], l[1], l[2], w.value)) {
+          l[3] = w.value;
+          ch();
+        } else w.value = l[3] || '';
+      },
+    });
+    d.append(
+      r,
+      w,
+      createButton(translate('احذف'), () => {
+        c.links = c.links.filter((y) => y !== l);
+        ch();
+      }),
+    );
+  }
+  return d;
+}
+
+function renderBadges() {
+  nag.hidden = !(Date.now() - mem('mox-exp') > 7 * 864e5);
+  for (const d of document.querySelectorAll('.n')) {
+    const n = d._n;
+    if (!n) continue;
+    const st = state(n);
+    if (n.rv) d.querySelector('small').append(st === 'مراجَعة' ? ' ✓' : ' ⚠');
+    if (COL.has(n.id)) d.querySelector('small').append(' ⊕');
+  }
+}
+
+/* ====================================================================
+   10. Side panel: node details and media
+   ==================================================================== */
+
+function nodePanel() {
+  const s = $('side'),
+    hit = vis(currentCanvas()).out.find((o) => o.n.id === selectedNode),
+    c = hit ? hit.c : currentCanvas(),
+    n = hit?.n;
+  s.replaceChildren();
+  s.classList.remove('wide');
+  const field = (tag, o, k, p) => {
+    const e = makeElement(tag, '', p);
+    e.value = o[k];
+    e.onchange = () => {
+      o[k] = e.value;
+      ch();
+    };
+    return e;
+  };
+  const list = (items, o, k) => {
+    const e = makeElement('select');
+    items.forEach(([v, t]) =>
+      e.append(
+        makeElement('option', t, {
+          value: v,
+        }),
+      ),
+    );
+    e.value = o[k] || '';
+    e.onchange = () => {
+      o[k] = e.value || null;
+      ch();
+    };
+    return e;
+  };
+  if (!n) {
+    s.append(makeElement('h3', nm(path[path.length - 1])));
+    if (isEditMode) {
+      const t = makeElement('input', '', {
+        type: 'checkbox',
+        checked: c.tag,
+        onchange: () => {
+          c.tag = t.checked;
+          save();
+        },
+      });
+      t.style.width = 'auto';
+      const l = makeElement('label');
+      l.append(t, ' ' + translate('وسم هذا الكانفا كمدخل كلي'));
+      if (c === library.root) s.append(field('input', c, 't'));
+      s.append(l);
+    } else s.append(makeElement('p', translate('اختر عقدة لتقرأ متنها.')));
+    for (const x of isQuizMode ? [] : c.links.slice(0, 150)) {
+      s.append(lrow(c, x));
+    }
+    if (!isQuizMode && c.links.length > 150)
+      s.append(
+        makeElement(
+          'p',
+          translate('تظهر أول 150 رابطاً من ') +
+            c.links.length +
+            translate('، اختر عقدة لرؤية روابطها.'),
+        ),
+      );
+    return;
+  }
+  if (isEditMode)
+    s.append(
+      field('input', n, 't'),
+      list(
+        CATS.map((x) => [x, translate(x)]),
+        n,
+        'cat',
+      ),
+      list(
+        Object.entries(FORMS).map(([k, v]) => [k, translate(v)]),
+        n,
+        'form',
+      ),
+      field('textarea', n, 'note', {
+        rows: 7,
+        placeholder: translate('النوت: متن العنوان'),
+      }),
+      field(
+        'input',
+        {
+          get v() {
+            return n.ref || '';
+          },
+          set v(x) {
+            n.ref = x;
+          },
+        },
+        'v',
+        {
+          placeholder: translate('المصدر (كتاب، صفحة، توصية، سنة)'),
+        },
+      ),
+    );
+  else
+    s.append(
+      makeElement('h3', n.t),
+      makeElement('small', translate(n.cat)),
+      makeElement('p', n.note),
+    );
+  if (!isEditMode && n.ref) s.append(makeElement('small', translate('المصدر: ') + n.ref));
+  if (n.src) media(s, n);
+  if (isEditMode && n.form !== 'text') {
+    s.append(
+      makeElement('input', '', {
+        type: 'file',
+        accept: {
+          img: 'image/*',
+          audio: 'audio/*',
+          video: 'video/*',
+          model: '.glb',
+        }[n.form],
+        onchange: async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            if (file.size > 5e8) throw Error(T('الملف أكبر من 500MB', 'File over 500 MB', 'Plus de 500 Mo'));
+            n.src = 'media:' + (await putMedia(file, file.name));
+            ch();
+          } catch (error) {
+            $('msg').textContent = error.message;
+          }
+        },
+      }),
+    );
+    if (n.form !== 'model') {
+      const u = makeElement('input', '', {
+        placeholder: translate('أو رابط https://'),
+        dir: 'ltr',
+      });
+      u.onchange = () => {
+        if (/^https?:\/\//.test(u.value)) {
+          n.src = u.value;
+          ch();
+        }
+      };
+      s.append(u);
+    }
+  }
+  if (n.cv) s.append(createButton(translate('افتح الطي'), () => enter(n.cv)));
+  if (!isEditMode && !isQuizMode && library[n.cv]) {
+    const box = makeElement('div', '', {
+        className: 'ex',
+        hidden: true,
+      }),
+      b = createButton(translate('اقرأ الطي هنا'), () => {
+        if (!box.childNodes.length) explain(box, n.cv, new Set());
+        box.hidden = !box.hidden;
+        $('side').classList.toggle('wide', !box.hidden);
+      });
+    s.append(' ', b, box);
+  }
+  if (isEditMode) {
+    s.append(
+      makeElement('p', translate('الكانفا الثانوي لهذه العقدة:')),
+      list(
+        [
+          ['', translate('بلا')],
+          ...Object.keys(library)
+            .filter((k) => k !== 'root')
+            .map((k) => [k, nm(k)]),
+        ],
+        n,
+        'cv',
+      ),
+    );
+    if (!n.cv)
+      s.append(
+        createButton(translate('أنشئ كانفا جديداً'), () => {
+          ensureSubCanvas(n);
+          ch();
+        }),
+      );
+    let sure = false;
+    const del = createButton(translate('احذف العقدة'), () => {
+      if (!sure) {
+        sure = true;
+        del.textContent = translate('اضغط ثانية للتأكيد');
+        return;
+      }
+      c.nodes = c.nodes.filter((x) => x !== n);
+      c.links = c.links.filter((l) => l[0] !== n.id && l[1] !== n.id);
+      selectedNode = null;
+      clean();
+      ch();
+    });
+    s.append(makeElement('p'), del);
+  }
+}
+
+/* ====================================================================
+   Storage: media blobs (IndexedDB store "m") and ZIP packs.
+   A node refers to local media as "media:<sha256>.<ext>", so the text
+   library stays small however large the media grows.
+   Packs: library.json (text) or media/<key> (files), stored uncompressed.
+   Classic ZIP only: 4 GB and 65,534 entries per pack (no ZIP64).
+   ==================================================================== */
+const T = (...labels) => labels[li()];
+const MIME = {
+  jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav',
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', glb: 'model/gltf-binary',
+};
+const mediaUrls = new Map();
+
+function mediaStore(mode, run) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject(Error('Storage unavailable'));
+    const tx = db.transaction('m', mode);
+    const request = run(tx.objectStore('m'));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+const storeMedia = (key, blob) => mediaStore('readwrite', (store) => store.put(blob, key));
+
+/** Saves a file under a content-derived key, so identical files are stored once. */
+async function putMedia(blob, name = '') {
+  const ext =
+    Object.keys(MIME).find((e) => MIME[e] === blob.type) ||
+    (name.match(/\.(\w+)$/)?.[1] || 'bin').toLowerCase();
+  // crypto.subtle is missing on plain http pages, so fall back to CRC plus size.
+  const id = crypto.subtle
+    ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())),
+        (b) => b.toString(16).padStart(2, '0')).join('')
+    : (await crc32(blob)) + '-' + blob.size;
+  await storeMedia(id + '.' + ext, blob);
+  return id + '.' + ext;
+}
+
+/** Moves base64 media of older libraries into the media store. */
+async function adoptInline(canvases) {
+  let changed = false;
+  if (!db) return changed;
+  for (const canvas of Object.values(canvases))
+    for (const node of canvas.nodes) {
+      if (!node.src?.startsWith('data:')) continue;
+      const wasReviewed = node.rvSig === sig(node);
+      node.src = 'media:' + (await putMedia(await (await fetch(node.src)).blob()));
+      if (wasReviewed) node.rvSig = sig(node);
+      changed = true;
+    }
+  return changed;
+}
+
+/** Shows the media of a node, loading local files only when needed. */
+async function media(parent, node) {
+  if (!node.src.startsWith('media:')) return renderMedia(parent, node);
+  const slot = makeElement('div');
+  parent.append(slot);
+  const key = node.src.slice(6);
+  try {
+    if (!mediaUrls.has(key)) {
+      const blob = await mediaStore('readonly', (store) => store.get(key));
+      if (!blob) throw Error('missing');
+      mediaUrls.set(key, URL.createObjectURL(blob));
+    }
+    renderMedia(slot, { ...node, src: mediaUrls.get(key) });
+  } catch (error) {
+    slot.textContent = T('الوسيط غير موجود: استورد حزمة الوسائط',
+      'Media missing: import the media pack', 'Média absent : importez le pack');
+  }
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+async function crc32(blob) {
+  let crc = ~0;
+  for (let at = 0; at < blob.size; at += 4194304)
+    for (const byte of new Uint8Array(await blob.slice(at, at + 4194304).arrayBuffer()))
+      crc = CRC_TABLE[(crc ^ byte) & 255] ^ (crc >>> 8);
+  return ~crc >>> 0;
+}
+
+// Little-endian integers, as the ZIP format requires.
+const u16 = (n) => [n & 255, (n >>> 8) & 255];
+const u32 = (n) => [...u16(n), ...u16(n >>> 16)];
+const bytes = (...fields) => new Uint8Array(fields.flat());
+
+/** Builds an uncompressed ZIP from [name, Blob] pairs without copying the blobs. */
+async function buildZip(entries) {
+  const parts = [], directory = [];
+  let offset = 0, directorySize = 0;
+  for (const [name, data] of entries) {
+    const label = new TextEncoder().encode(name);
+    // version, UTF-8 flag, method 0, date 1980-01-01, CRC, sizes, name and extra lengths
+    const meta = [u16(20), u16(0x800), u16(0), u32(0x210000), u32(await crc32(data)),
+      u32(data.size), u32(data.size), u16(label.length), u16(0)].flat();
+    parts.push(bytes(u32(0x04034b50), meta), label, data);
+    const record = bytes(u32(0x02014b50), u16(20), meta, u16(0), u16(0), u16(0), u32(0), u32(offset));
+    directory.push(record, label);
+    directorySize += record.length + label.length;
+    offset += 30 + label.length + data.size;
+  }
+  if (entries.length >= 0xffff || offset + directorySize >= 0xffffffff)
+    throw Error(T('الحزمة أكبر من 4GB، صدّر كانفا أصغر', 'Pack exceeds 4 GB', 'Pack de plus de 4 Go'));
+  const end = bytes(u32(0x06054b50), u32(0), u16(entries.length), u16(entries.length),
+    u32(directorySize), u32(offset), u16(0));
+  return new Blob([...parts, ...directory, end], { type: 'application/zip' });
+}
+
+/** Reads only the ZIP index; file contents stay on disk until used. */
+async function unzip(file) {
+  const view = async (from, to) => new DataView(await file.slice(from, to).arrayBuffer());
+  const invalid = () => Error(T('ملف ZIP غير صالح أو مضغوط (استعمل Store)',
+    'Invalid or compressed ZIP (use Store)', 'ZIP invalide ou compressé'));
+  const tail = await view(Math.max(0, file.size - 65557));
+  let at = tail.byteLength - 22;
+  while (at >= 0 && tail.getUint32(at, true) !== 0x06054b50) at--;
+  if (at < 0) throw invalid();
+  const count = tail.getUint16(at + 10, true);
+  const size = tail.getUint32(at + 12, true);
+  const start = tail.getUint32(at + 16, true);
+  if (count === 0xffff || start === 0xffffffff) throw invalid();
+  const directory = await view(start, start + size);
+  const entries = new Map();
+  for (let i = 0, p = 0; i < count; i++) {
+    const nameLength = directory.getUint16(p + 28, true);
+    const name = new TextDecoder().decode(new Uint8Array(directory.buffer, p + 46, nameLength));
+    const length = directory.getUint32(p + 20, true);
+    const local = directory.getUint32(p + 42, true);
+    if (!name.endsWith('/')) {
+      if (directory.getUint16(p + 10, true) !== 0) throw invalid();
+      const header = await view(local, local + 30);
+      const from = local + 30 + header.getUint16(26, true) + header.getUint16(28, true);
+      entries.set(name, file.slice(from, from + length, MIME[name.split('.').pop()] || ''));
+    }
+    p += 46 + nameLength + directory.getUint16(p + 30, true) + directory.getUint16(p + 32, true);
+  }
+  return entries;
+}
+
+/** Renders image, audio, video or 3D model. */
+function renderMedia(s, n) {
+  if (/^https?:/.test(n.src)) {
+    const yt = n.src.match(
+      /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/,
+    );
+    if (yt) {
+      const f = makeElement('iframe', '', {
+        src: 'https://www.youtube-nocookie.com/embed/' + yt[1],
+        allowFullscreen: true,
+        title: n.t,
+      });
+      f.style.cssText = 'width:100%;aspect-ratio:16/9;border:0';
+      s.append(f);
+    } else if (['img', 'audio', 'video'].includes(n.form))
+      s.append(
+        makeElement(n.form, '', {
+          src: n.src,
+          controls: true,
+          alt: n.t,
+        }),
+      );
+    s.append(
+      makeElement('a', translate('افتح الوسيط'), {
+        href: n.src,
+        target: '_blank',
+        rel: 'noopener',
+      }),
+    );
+    return;
+  }
+  if (n.form === 'img')
+    s.append(
+      makeElement('img', '', {
+        src: n.src,
+        alt: n.t,
+      }),
+    );
+  else if (n.form === 'audio' || n.form === 'video')
+    s.append(
+      makeElement(n.form, '', {
+        src: n.src,
+        controls: true,
+      }),
+    );
+  else if (n.form === 'model') {
+    const fail = () =>
+      s.append(makeElement('p', translate('تعذر عرض المجسم. استعمل ملف GLB سليماً.')));
+    if (!window.THREE?.GLTFLoader || !THREE.OrbitControls) {
+      s.append(makeElement('p', T('لم تُحمَّل مكتبة العرض ثلاثي الأبعاد. تحقق من الاتصال بالإنترنت.', '3D library not loaded. Check your internet connection.', 'Bibliothèque 3D non chargée. Vérifiez la connexion.')));
+      return;
+    }
+    try {
+      const R = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+      });
+      R.setSize(300, 300);
+      R.outputEncoding = THREE.sRGBEncoding;
+      const S = new THREE.Scene(),
+        K = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+      S.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.3));
+      const o = new THREE.OrbitControls(K, R.domElement);
+      s.append(
+        R.domElement,
+        makeElement('small', translate('اسحب للتقليب، وقرّب بإصبعين أو بالعجلة.')),
+      );
+      fetch(n.src).then((r) => r.arrayBuffer()).then((buffer) => new THREE.GLTFLoader().parse(
+        buffer,
+        '',
+        (g) => {
+          const b = new THREE.Box3().setFromObject(g.scene),
+            size = b.getSize(new THREE.Vector3()).length();
+          g.scene.position.sub(b.getCenter(new THREE.Vector3()));
+          S.add(g.scene);
+          K.near = size / 100;
+          K.far = size * 10;
+          K.position.z = size * 1.2;
+          K.updateProjectionMatrix();
+          o.update();
+        },
+        fail,
+      )).catch(fail);
+      const loop = () => {
+        if (!R.domElement.isConnected) {
+          R.dispose();
+          R.forceContextLoss();
+          return;
+        }
+        R.render(S, K);
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    } catch (e) {
+      fail();
+    }
+  }
+}
+
+function explain(box, k, seen) {
+  seen.add(k);
+  const c = library[k];
+  for (const m of c.nodes) {
+    const d = makeElement('details', '', {
+      open: true,
+    });
+    d.append(makeElement('summary', m.t), makeElement('p', m.note));
+    if (m.ref) d.append(makeElement('small', translate('المصدر: ') + m.ref));
+    if (m.src) {
+      if (m.form === 'model')
+        d.append(
+          createButton(translate('اعرض المجسم'), (e) => {
+            e.target.remove();
+            media(d, m);
+          }),
+        );
+      else media(d, m);
+    }
+    for (const [a, b, l] of Object.values(library).flatMap((k) => k.links))
+      if (a === m.id) {
+        const t = find(b)?.[1];
+        if (t)
+          d.append(
+            makeElement('div', `${AR().trim()} ${translate(l)}: ${t.t}`, {
+              className: 'rl',
+            }),
+          );
+      }
+    if (library[m.cv] && !seen.has(m.cv)) explain(d, m.cv, seen);
+    box.append(d);
+  }
+  if (!c.nodes.length) box.append(makeElement('p', translate('هذا الطي فارغ.')));
+}
+
+function addNodeFromToolbar() {
+  selectedNode = addNode(currentCanvas(), translate('عقدة جديدة'), $('form').value).id;
+  ch();
+}
+
+function renderStats() {
+  const a = all(),
+    ok = a.filter(([, n]) => done[n.id]).length;
+  stat.textContent = `▦ ${Object.keys(library).length} ● ${a.length} ↔ ${Object.values(library).reduce((s, c) => s + c.links.length, 0)} ✓ ${ok}`;
+}
+
+function renderNodeTools() {
+  const n = vis(currentCanvas()).out.find((o) => o.n.id === selectedNode)?.n;
+  if (!n) return;
+  const s = $('side');
+  if (!isQuizMode) {
+    for (const c of Object.values(library))
+      for (const l of c.links) if (l[0] === n.id || l[1] === n.id) s.append(lrow(c, l));
+    if (isEditMode) {
+      const q = makeElement('select'),
+        r = makeElement('input', '', {
+          placeholder: translate('نوع الرابط: اختر أو اكتب'),
+        });
+      r.setAttribute('list', 'rels');
+      all().forEach(
+        ([k, m]) =>
+          m !== n &&
+          q.append(
+            makeElement('option', m.t + ' — ' + nm(k), {
+              value: m.id,
+            }),
+          ),
+      );
+      s.append(
+        makeElement('p', translate('اربط بأي عقدة في المكتبة:')),
+        r,
+        q,
+        createButton(translate('اربط'), () => {
+          if (r.value.trim() && q.value) {
+            addLink(currentCanvas(), n.id, q.value, unT(r.value.trim()));
+            ch();
+          }
+        }),
+      );
+    }
+  }
+  s.append(
+    makeElement('p'),
+    createButton(
+      '✓ ' + ['أتقنتها', 'Mastered', 'Maîtrisé'][li()],
+      () => {
+        done[n.id] = !done[n.id];
+        try {
+          localStorage.setItem('mox-done', JSON.stringify(done));
+        } catch (e) {}
+        draw();
+      },
+      done[n.id],
+    ),
+    makeElement('a', 'ID: ' + n.id, {
+      href: '#n-' + n.id,
+      dir: 'ltr',
+      className: 'row',
+    }),
+  );
+}
+
+function attach(In) {
+  const q = makeElement('select');
+  Object.entries(In)
+    .sort((a, b) => (b[0] === 'root') - (a[0] === 'root') || b[1].nodes.length - a[1].nodes.length)
+    .forEach(([k, c]) => {
+      const o = Object.values(In)
+        .flatMap((x) => x.nodes)
+        .find((n) => n.cv === k);
+      q.append(
+        makeElement('option', (o ? o.t : c.t) + ' (' + c.nodes.length + ')', {
+          value: k,
+        }),
+      );
+    });
+  show(
+    makeElement('p', translate('أي كانفا من ملف زميلك؟')),
+    q,
+    createButton(translate('أضف'), () => {
+      const host = currentCanvas(),
+        top = In[q.value],
+        name = q.selectedOptions[0].textContent.replace(/ \(\d+\)$/, ''),
+        all_ = Object.values(In);
+      merge(In);
+      library.root.nodes.pop();
+      const key = (c) => Object.keys(library).find((k) => library[k] === c),
+        keep = new Set([key(top)]);
+      for (const k of keep)
+        library[k].nodes.forEach((n) => n.cv && library[n.cv] && keep.add(n.cv));
+      const ids = new Set([...keep].flatMap((k) => library[k].nodes.map((n) => n.id)));
+      for (const c of all_) {
+        const k = key(c);
+        if (!keep.has(k)) {
+          top.links.push(...c.links.filter((l) => ids.has(l[0]) && ids.has(l[1])));
+          delete library[k];
+        }
+      }
+      const y = Math.max(0, ...host.nodes.map((n) => n.y + 130)),
+        p = addNode(host, name);
+      p.x = 25;
+      p.y = y + 10;
+      p.cv = key(top);
+      clean();
+      unf.add(p.id);
+      selectedNode = null;
+      isLinearView = isQuizMode = false;
+      $('dlg').close();
+      ch();
+    }),
+  );
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+const sig = (n) => {
+  const src = n.src || '';
+  const links = Object.values(library).flatMap((c) => c.links)
+    .filter((l) => l[0] === n.id || l[1] === n.id).map((l) => JSON.stringify(l)).sort();
+  return [n.t, n.note, n.ref || '', src.startsWith('media:') ? src : src.length, ...links].join('|');
+};
+
+const state = (n) =>
+  !n.rv
+    ? 'مسودة'
+    : n.rvSig !== sig(n) && n.rvSig !== n.t + '|' + n.note
+      ? 'تغيّرت بعد المراجعة'
+      : Date.now() - Date.parse(n.rv) > 365 * 864e5
+        ? 'مراجعتها قديمة'
+        : 'مراجَعة';
+
+/** Draws the side panel. */
+function side() {
+  nodePanel();
+  const s = $('side'),
+    n = vis(currentCanvas()).out.find((o) => o.n.id === selectedNode)?.n;
+  if (isQuizMode) return;
+  if (!n) {
+    s.append(
+      makeElement('p', translate('محتوى دراسي يكتبه المستخدم، وليس مرجعاً لقرار علاجي.'), {
+        className: 'warn',
+      }),
+    );
+    if (isEditMode)
+      s.prepend(
+        makeElement(
+          'p',
+          translate(
+            'تنبيه الخصوصية: لا تُدخل اسم مريض أو رقم ملفه أو صورته أو أي بيان يعرّف به. البيانات هنا غير مشفّرة.',
+          ),
+          {
+            className: 'warn',
+          },
+        ),
+      );
+    return;
+  }
+  const st = state(n),
+    box = makeElement('div', translate(st) + (n.rv ? ' (' + n.rv + ')' : ''), {
+      className: st === 'مراجَعة' ? 'okk' : 'warn',
+    });
+  if (isEditMode)
+    box.append(
+      ' ',
+      createButton(translate('راجعتها اليوم'), () => {
+        n.rv = today();
+        n.rvSig = sig(n);
+        ch();
+      }),
+    );
+  s.prepend(box);
+  if (Object.values(library).some((c) => c.links.some((l) => l[0] === n.id)))
+    s.append(
+      createButton(COL.has(n.id) ? translate('أظهر الفرع') : translate('أخفِ الفرع'), () => {
+        COL.has(n.id) ? COL.delete(n.id) : COL.add(n.id);
+        draw();
+      }),
+    );
+}
+
+/* ====================================================================
+   11. Templates and auto layout
+   ==================================================================== */
+
+function guide(id, back = []) {
+  const f = all().find(([, n]) => n.id === id);
+  if (!f) return;
+  const [k, n] = f,
+    step = (t, to) => createButton(t, () => guide(to, [...back, id]));
+  show(
+    makeElement('h3', n.t),
+    makeElement('p', n.note),
+    ...Object.values(library)
+      .flatMap((c) => c.links)
+      .filter((l) => l[0] === id)
+      .map((l) => step(translate(l[2]) + AR() + ttl(l[1]), l[1])),
+    ...(n.cv && library[n.cv]
+      ? library[n.cv].nodes.slice(0, 1).map((q) => step(translate('افتح الطي') + ': ' + q.t, q.id))
+      : []),
+    ...(back.length ? [createButton('↩', () => guide(back.at(-1), back.slice(0, -1)))] : []),
+    createButton('◎ ' + n.t, () => goto(id)),
+  );
+}
+
+function showGuide() {
+  const n = selectedNode || currentCanvas().nodes[0]?.id;
+  if (n) guide(n);
+}
+
+function showHelp() {
+  return show(
+    ...Object.values(B).map((v) => {
+      const p = v.split('|');
+      return makeElement('p', p[li()] + ': ' + p[li() + 3]);
+    }),
+    makeElement('hr'),
+    ...Object.values(library).flatMap((c) =>
+      c.links.map(([a, b, r]) => {
+        const t = ttl,
+          d = makeElement('div');
+        d.append(
+          createButton(t(a), () => goto(a)),
+          ' ' + translate(r) + ' ',
+          createButton(t(b), () => goto(b)),
+        );
+        return d;
+      }),
+    ),
+  );
+}
+
+function addTpl(k) {
+  const c = currentCanvas(),
+    [title, kids] = TPL[k],
+    y0 = c.nodes.length ? Math.max(...c.nodes.map((n) => n.y)) + 200 : 40;
+  const r = addNode(c, translate(title));
+  r.x = 700;
+  r.y = y0 + 280;
+  kids.forEach(([t, rel, into], i) => {
+    const n = addNode(c, translate(t));
+    n.x = 380;
+    n.y = y0 + i * 140;
+    c.links.push(into ? [n.id, r.id, rel] : [r.id, n.id, rel]);
+  });
+  selectedNode = r.id;
+  ch();
+}
+
+/** Arranges nodes automatically. */
+function arrange() {
+  const c = currentCanvas(),
+    ids = new Set(c.nodes.map((n) => n.id)),
+    L = c.links.filter((l) => ids.has(l[0]) && ids.has(l[1])),
+    depth = new Map();
+  const q = c.nodes.filter((n) => !L.some((l) => l[1] === n.id)).map((n) => [n.id, 0]);
+  const run = () => {
+    while (q.length) {
+      const [id, d] = q.shift();
+      if (depth.has(id)) continue;
+      depth.set(id, d);
+      for (const l of L) if (l[0] === id) q.push([l[1], d + 1]);
+    }
+  };
+  run();
+  for (const n of c.nodes)
+    if (!depth.has(n.id)) {
+      q.push([n.id, 0]);
+      run();
+    }
+  const row = {};
+  for (const n of c.nodes) {
+    const d = depth.get(n.id);
+    row[d] = (row[d] || 0) + 1;
+    n.x = -d * 290;
+    n.y = (row[d] - 1) * 140;
+  }
+  ch();
+  fitSoon();
+}
+
+/* ====================================================================
+   12. Search and audit
+   ==================================================================== */
+
+function showHubs() {
+  const h = Object.keys(library).filter((k) => library[k].tag);
+  show(
+    ...(h.length
+      ? h.map((k) => jump(k, nm(k)))
+      : [makeElement('p', translate('لا مداخل بعد. افتح كانفا ثانوياً في وضع التحرير ووسمه.'))]),
+  );
+}
+
+function showSearch() {
+  const norm = (v) =>
+      v
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f\u064B-\u0655]/g, '')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي'),
+    q = makeElement('input', '', {
+      placeholder: translate('ابحث في العناوين والمتون'),
+    }),
+    out = makeElement('div');
+  q.oninput = () =>
+    out.replaceChildren(
+      ...all()
+        .filter(([, n]) => q.value && norm(n.t + ' ' + n.note).includes(norm(q.value)))
+        .map(([k, n]) => jump(k, n.t, n.id)),
+    );
+  show(q, out);
+}
+
+function showAudit() {
+  const linked = new Set(
+    Object.values(library).flatMap((c) => c.links.flatMap((l) => [l[0], l[1]])),
+  );
+  const r = all().flatMap(([k, n]) => {
+    const w = [];
+    if (!n.note && !n.src && !n.cv) w.push(translate('فارغة'));
+    if (n.form !== 'text' && !n.src) w.push(translate('بلا ملف'));
+    if (library[k].nodes.length > 1 && !linked.has(n.id)) w.push(translate('بلا رابط'));
+    return w.length ? [jump(k, n.t + ': ' + w.join(SEP()), n.id)] : [];
+  });
+  const seen = {},
+    w = [];
+  for (const [, n] of all()) {
+    const t = n.t.trim();
+    if (seen[t]) w.push(createButton('⧉ ' + t, () => goto(n.id)));
+    seen[t] = 1;
+  }
+  const AL = Object.values(library).flatMap((c) => c.links);
+  for (const rel of ['جزء من', 'يحتوي']) {
+    const next = (i) => AL.filter((l) => l[0] === i && l[2] === rel).map((l) => l[1]);
+    for (const [, n] of all()) {
+      const q = next(n.id),
+        v = new Set();
+      while (q.length) {
+        const i = q.pop();
+        if (i === n.id) {
+          w.push(createButton('↻ ' + translate(rel) + ': ' + n.t, () => goto(n.id)));
+          break;
+        }
+        if (!v.has(i)) {
+          v.add(i);
+          q.push(...next(i));
+        }
+      }
+    }
+  }
+  for (const k in library)
+    if (k !== 'root' && !owner(k))
+      w.push(
+        createButton(
+          '🗑 ' +
+            [
+              translate('احذف الكانفا اليتيم'),
+              'Delete orphan canvas',
+              'Supprimer le canevas orphelin',
+            ][li()] +
+            ': ' +
+            library[k].t,
+          (e) => {
+            delete library[k];
+            clean();
+            ch();
+            e.target.remove();
+          },
+        ),
+      );
+  r.push(...w);
+  show(...(r.length ? r : [makeElement('p', translate('لا ملاحظات.'))]));
+}
+
+/* ====================================================================
+   13. Spaced review and progress
+   ==================================================================== */
+
+let prog = null;
+
+const pos = (v) => (Number.isFinite(+v) ? Math.max(-1e5, Math.min(1e5, +v)) : 0);
+
+let done = {};
+
+let rev = {};
+
+function cards() {
+  const out = [],
+    F = new Map(),
+    B = new Map(),
+    add = (m, k, v) => {
+      (m.get(k) || m.set(k, []).get(k)).push(v);
+    };
+  for (const [k, n] of all())
+    if (n.note || n.src)
+      out.push({
+        id: n.id,
+        type: 'عقدة',
+        q: n.t,
+        hint: nm(k),
+        a: [
+          n.note,
+          /^https?:/.test(n.src) ? n.src : n.src ? translate('(وسيط مرفق: راجعه في التطبيق)') : '',
+        ].filter(Boolean),
+        ref: n.ref || '',
+        node: n,
+      });
+  for (const c of Object.values(library))
+    for (const [a, b, r, w] of c.links) {
+      if (!find(a) || !find(b)) continue;
+      add(F, JSON.stringify([a, r]), [b, w]);
+      add(B, JSON.stringify([b, r]), [a, w]);
+    }
+  const make = (m, dir) => {
+    for (const [key, list] of m) {
+      const [id, r] = JSON.parse(key),
+        n = find(id)[1],
+        many = list.length > 1 ? ' (' + list.length + ')' : '';
+      out.push({
+        id: dir + '|' + id + '|' + r,
+        type: 'رابط',
+        q:
+          dir === 'f'
+            ? n.t + AR() + translate(r) + AR() + (LANG === 'ar' ? '؟' : '?') + many
+            : (LANG === 'ar' ? '؟' : '?') + many + AR() + translate(r) + AR() + n.t,
+        hint: nm(find(id)[0]),
+        a: list.map(([x, w]) => ttl(x) + (w ? ' (' + w + ')' : '')),
+        ref: n.ref || '',
+      });
+    }
+  };
+  make(F, 'f');
+  make(B, 'r');
+  return out;
+}
+
+/** Runs a spaced repetition session. */
+function review() {
+  const sg = (c) => (c.node ? sig(c.node) : [...c.a].sort().join('|')),
+    due = cards().filter((c) => {
+      const r = rev[c.id];
+      return !(r?.[1] > Date.now()) || (r[2] != null && r[2] !== sg(c));
+    });
+  if (!due.length) return show(makeElement('p', translate('لا بطاقات مستحقة الآن.')));
+  const c = due[0],
+    box = rev[c.id]?.[0] || 0;
+  const grade = (ok) => {
+    const b = ok ? Math.min(box + 1, 6) : 0;
+    rev[c.id] = [b, Date.now() + (ok ? [0, 1, 3, 7, 14, 30, 60][b] * 864e5 : 6e5), sg(c)];
+    try {
+      localStorage.setItem('med-rev', JSON.stringify(rev));
+    } catch (e) {}
+    review();
+  };
+  show(
+    makeElement(
+      'small',
+      translate('المستحق: ') + due.length + translate('، بطاقة ') + translate(c.type),
+    ),
+    makeElement('h3', c.q),
+    makeElement('small', c.hint),
+    makeElement('p'),
+    createButton(translate('أظهر الجواب'), (e) =>
+      e.target.replaceWith(
+        ...c.a.map((x) => makeElement('p', x)),
+        makeElement('small', c.ref ? translate('المصدر: ') + c.ref : ''),
+        ...(c.node && state(c.node) !== 'مراجَعة'
+          ? [
+              makeElement('p', '⚠ ' + translate(state(c.node)), {
+                className: 'warn',
+              }),
+            ]
+          : []),
+        makeElement('p'),
+        createButton(translate('نسيت'), () => grade(false)),
+        createButton(translate('تذكرت'), () => grade(true)),
+      ),
+    ),
+  );
+}
+
+function resetProgress() {
+  for (const k in rev) delete rev[k];
+  for (const k in done) delete done[k];
+  try {
+    localStorage.removeItem('med-rev');
+    localStorage.removeItem('mox-done');
+  } catch (e) {}
+  draw();
+}
+
+function showResetDialog() {
+  return show(
+    makeElement(
+      'p',
+      translate(
+        'سيُمحى تقدم «مراجعة اليوم» وكل علامات «أتقنتها» في هذا المتصفح. العقد والروابط لا تتغير.',
+      ),
+    ),
+    createButton(translate('نعم، صفّر التقدم'), () => {
+      resetProgress();
+      $('dlg').close();
+      $('msg').textContent = translate('صُفّر التقدم');
+    }),
+  );
+}
+
+/* ====================================================================
+   14. Import and export
+   ==================================================================== */
+
+function readData(text) {
+  let d = JSON.parse(text);
+  if (d.schema === 'med.v1') {
+    const N = Object.create(null);
+    d.nodes.forEach(
+      (o) =>
+        (N[o.id] = {
+          t: o.title,
+          type: o.kind,
+          text: o.body || '',
+          src: o.source,
+          media: o.media || [],
+          x: o.x,
+          y: o.y,
+          kids: [],
+          edges: [],
+        }),
+    );
+    d.relations.forEach((e) =>
+      e.kind === 'contains'
+        ? N[e.from].kids.push(e.to)
+        : N[
+            (
+              d.relations.find((p) => p.kind === 'contains' && p.to === e.from) || {
+                from: 'root',
+              }
+            ).from
+          ].edges.push([e.from, e.to, e.label]),
+    );
+    d = {
+      schema: 'mox.v1',
+      canvases: fromV1(N),
+    };
+  }
+  if (d.schema !== 'mox.v1' || !d.canvases.root) throw Error(translate('صيغة غير معروفة'));
+  const ok = (i) => /^[\w-]+$/.test(i) && !(i in {}),
+    out = {};
+  for (const [k, c] of Object.entries(d.canvases)) {
+    if (!ok(k)) throw Error(translate('معرّف غير صالح'));
+    out[k] = {
+      t: String(c.t),
+      tag: !!c.tag,
+      links: c.links.map((l) => [String(l[0]), String(l[1]), String(l[2]), String(l[3] || '')]),
+      nodes: c.nodes.map((n) => {
+        if (!ok(n.id) || !Object.hasOwn(FORMS, n.form)) throw Error(translate('عقدة غير صالحة'));
+        if (String(n.src || '').length > 2.7e7) throw Error(translate('الملف أكبر من 20MB'));
+        return {
+          id: n.id,
+          t: String(n.t),
+          form: n.form,
+          cat: CATS.includes(n.cat) ? n.cat : 'مفهوم',
+          note: String(n.note || ''),
+          ref: String(n.ref || ''),
+          src: /^(https?:\/\/|data:|media:[\w-]+\.\w+$)/.test(n.src) ? String(n.src) : '',
+          cv: n.cv && Object.hasOwn(d.canvases, n.cv) ? n.cv : null,
+          x: pos(n.x),
+          y: pos(n.y),
+          rv: /^\d{4}-\d\d-\d\d$/.test(n.rv) ? n.rv : '',
+          rvSig: String(n.rvSig || ''),
+        };
+      }),
+    };
+  }
+  const ids = new Set();
+  for (const c of Object.values(out))
+    for (const n of c.nodes) {
+      if (ids.has(n.id)) throw Error(translate('معرّف عقدة مكرر: ') + n.id);
+      ids.add(n.id);
+    }
+  for (const c of Object.values(out))
+    c.links = c.links.filter((l) => ids.has(l[0]) && ids.has(l[1]));
+  prog = d.progress || null;
+  return out;
+}
+
+/** Validates an imported library. */
+function parse(text) {
+  try {
+    return readData(text);
+  } catch (x) {
+    if (x instanceof TypeError || x instanceof SyntaxError)
+      throw Error(translate('صيغة غير معروفة'));
+    throw x;
+  }
+}
+
+function openFilePicker() {
+  return $('file').click();
+}
+
+async function importFile(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    let text;
+    if (/\.(zip|medarena)$/i.test(file.name)) {
+      const entries = await readPack(file);
+      if (!entries) return;
+      let added = 0;
+      for (const [name, blob] of entries)
+        if (/^media\/[\w-]+\.\w+$/.test(name)) {
+          await storeMedia(name.slice(6), blob);
+          added++;
+        }
+      if (!entries.has('library.json')) {
+        draw();
+        return show(makeElement('p', T('ملفات الوسائط المضافة: ', 'Media files added: ', 'Médias ajoutés : ') + added));
+      }
+      text = await entries.get('library.json').text();
+    } else text = await file.text();
+    const incoming = parse(text);
+    await adoptInline(incoming);
+    const finish = () => {
+      path = ['root'];
+      selectedNode = null;
+      $('dlg').close();
+      ch();
+    };
+    show(
+      makeElement('p', translate('كيف تريد الاستيراد؟')),
+      createButton(T('حدّث مكتبتي (الملف المستورد يغلب)', 'Update mine (file wins)', 'Mettre à jour'), () => {
+        updateFrom(incoming);
+        finish();
+      }),
+      createButton(translate('أضفها إلى مكتبتي'), () => {
+        merge(incoming);
+        finish();
+      }),
+      createButton(translate('ضعها ككانفا ثانوي في الكانفا المفتوح'), () => attach(incoming)),
+      createButton(translate('استبدل مكتبتي'), () => {
+        library = incoming;
+        if (prog) {
+          Object.assign(rev, prog.rev);
+          Object.assign(done, prog.done);
+          try {
+            localStorage.setItem('med-rev', JSON.stringify(rev));
+            localStorage.setItem('mox-done', JSON.stringify(done));
+          } catch (e) {}
+        }
+        finish();
+      }),
+    );
+  } catch (error) {
+    show(makeElement('p', translate('تعذر الاستيراد: ') + error.message));
+  }
+}
+
+/** Merges by stable ID: updates known nodes, adds new ones, never deletes. */
+function updateFrom(incoming) {
+  const known = new Map(all().map(([key, node]) => [node.id, { key, node }]));
+  const target = {};
+  for (const [key, canvas] of Object.entries(incoming)) {
+    const match = canvas.nodes.find((node) => known.has(node.id));
+    target[key] = match ? known.get(match.id).key : key;
+  }
+  for (const [key, canvas] of Object.entries(incoming)) {
+    const local = (library[target[key]] ||= { t: canvas.t, tag: canvas.tag, nodes: [], links: [] });
+    for (const node of canvas.nodes) {
+      const cv = node.cv && (target[node.cv] || node.cv);
+      const old = known.get(node.id)?.node;
+      if (old) Object.assign(old, node, { x: old.x, y: old.y, cv: old.cv || cv });
+      else local.nodes.push({ ...node, cv });
+    }
+  }
+  const id = (link) => JSON.stringify([link[0], link[1], link[2], link[3] || '']);
+  const links = new Set(Object.values(library).flatMap((c) => c.links).map(id));
+  for (const [key, canvas] of Object.entries(incoming))
+    library[target[key]].links.push(...canvas.links.filter((link) => !links.has(id(link))));
+}
+
+async function download(data, name, type = 'application/json') {
+  if (downloadsApi) {
+    try {
+      await downloadsApi.save({
+        filename: name,
+        data,
+      });
+      return;
+    } catch (e) {}
+  }
+  const a = makeElement('a', '', {
+    href: URL.createObjectURL(
+      new Blob([data], {
+        type,
+      }),
+    ),
+    download: name,
+  });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function partData(top) {
+  const keep = new Set([top]);
+  for (const k of keep) for (const n of library[k].nodes) if (n.cv && library[n.cv]) keep.add(n.cv);
+  const ids = new Set([...keep].flatMap((k) => library[k].nodes.map((n) => n.id))),
+    links = Object.values(library)
+      .flatMap((c) => c.links)
+      .filter((l) => ids.has(l[0]) && ids.has(l[1])),
+    key = (k) => (k === top ? 'root' : k === 'root' ? 'main' : k),
+    out = {};
+  for (const k of keep)
+    out[key(k)] = {
+      t: k === top ? nm(k) : library[k].t,
+      tag: library[k].tag,
+      nodes: library[k].nodes.map((n) => ({
+        ...n,
+        cv: n.cv && keep.has(n.cv) ? key(n.cv) : null,
+      })),
+      links: [
+        ...library[k].links.filter((l) => links.includes(l)),
+        ...(k === top
+          ? links.filter((l) => ![...keep].some((q) => library[q].links.includes(l)))
+          : []),
+      ],
+    };
+  return JSON.stringify({
+    schema: 'mox.v1',
+    canvases: out,
+  });
+}
+
+/* ====================================================================
+   Optional pack encryption: AES-256-GCM (Web Crypto), key from PBKDF2-SHA256.
+   Only exported packs are encrypted; the library in the browser is not,
+   so browsing speed is unaffected. A lost password cannot be recovered.
+   ==================================================================== */
+const MIN_PASSWORD = 12; 
+const RED = '#e53935';
+const redText = (text) => {
+  const element = makeElement('p', text);
+  element.style.cssText = `color:${RED};border:2px solid ${RED};border-radius:8px;padding:8px;font-weight:700`;
+  return element;
+};
+
+/*
+ * FROZEN FILE FORMAT, version 1. DO NOT CHANGE IT.
+ * Changing anything below makes previously exported files impossible to open.
+ *   Container : ZIP (stored) with lock.json and one "<name>.aes" per file.
+ *   lock.json : { "version": 1, "salt": [16 bytes] } (no "version" also means 1).
+ *   Key       : PBKDF2-HMAC-SHA256, 600000 rounds, password as UTF-8
+ *               (no Unicode normalization), giving an AES-256-GCM key.
+ *   File data : blocks of 4194304 plain bytes (the last may be shorter, an empty
+ *               file has one empty block), each stored as
+ *               12-byte IV + ciphertext + 16-byte tag.
+ *   AAD       : UTF-8 "<name>|<block index from 0>|<block count>".
+ * To improve encryption, add version 2 for new exports and KEEP the version 1
+ * reader forever. Before releasing, check that test-vector-v1.medarena.zip still
+ * opens with the password "medarena-test-vector-v1".
+ */
+const FORMAT_VERSION = 1;
+const KDF_ROUNDS = 600000;
+const CHUNK = 4194304; // bytes of plain data per encrypted block
+const SEALED = CHUNK + 28; // plus 12-byte IV and 16-byte authentication tag
+const encode = (text) => new TextEncoder().encode(text);
+
+async function deriveKey(password, salt) {
+  if (!crypto.subtle) throw Error(T('التشفير يحتاج إلى https أو ملف محلي', 'Encryption needs https or a local file', 'https requis'));
+  const base = await crypto.subtle.importKey('raw', encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: KDF_ROUNDS },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+/** The additional data binds each block to its file name and position. */
+const blockParams = (iv, name, index, count) =>
+  ({ name: 'AES-GCM', iv, additionalData: encode(`${name}|${index}|${count}`) });
+
+/** A locked pack is a ZIP holding lock.json and one "<name>.aes" per file. */
+async function buildPack(entries, password) {
+  if (!password) return buildZip(entries);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(password, salt);
+  const locked = [['lock.json', new Blob([JSON.stringify({ version: FORMAT_VERSION, salt: [...salt] })])]];
+  for (const [name, blob] of entries) {
+    const count = Math.max(1, Math.ceil(blob.size / CHUNK));
+    const parts = [];
+    for (let i = 0; i < count; i++) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await blob.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer();
+      parts.push(iv, new Blob([await crypto.subtle.encrypt(blockParams(iv, name, i, count), key, data)]));
+    }
+    locked.push([name + '.aes', new Blob(parts)]);
+  }
+  return buildZip(locked);
+}
+
+async function decryptEntry(blob, name, key) {
+  const count = Math.ceil(blob.size / SEALED);
+  // Version 1 stores even an empty file as one block: zero blocks means damage.
+  if (!count) throw Error(T('الملف تالف', 'Damaged file', 'Fichier endommagé'));
+  const parts = [];
+  for (let i = 0; i < count; i++) {
+    const at = i * SEALED;
+    const iv = new Uint8Array(await blob.slice(at, at + 12).arrayBuffer());
+    const data = await blob.slice(at + 12, at + SEALED).arrayBuffer();
+    parts.push(new Blob([await crypto.subtle.decrypt(blockParams(iv, name, i, count), key, data)]));
+  }
+  return new Blob(parts, { type: MIME[name.split('.').pop()] || '' });
+}
+
+/** Resolves with the typed password, or null when the dialog is closed. */
+function askPassword(message) {
+  return new Promise((resolve) => {
+    const dlg = $('dlg');
+    const input = makeElement('input', '', { type: 'password' });
+    const done = (value) => {
+      dlg.removeEventListener('close', onClose);
+      input.value = '';
+      resolve(value);
+    };
+    // "close" is queued: ignore a stale one that arrives after the dialog was reopened.
+    const onClose = () => dlg.open || done(null);
+    const open = createButton(T('افتح', 'Open', 'Ouvrir'), () => done(input.value));
+    show(redText(message), input, open);
+    dlg.addEventListener('close', onClose);
+  });
+}
+
+/** Returns a Map of name to Blob, or null if the user cancels. */
+async function readPack(file) {
+  const entries = await unzip(file);
+  if (!entries.has('lock.json')) return entries;
+  const lock = JSON.parse(await entries.get('lock.json').text());
+  if ((lock.version || 1) > FORMAT_VERSION)
+    throw Error(T('الملف من إصدار أحدث: حدّث البرنامج', 'Newer file format: update log-ball/med-arena', 'Format plus récent : mettez à jour'));
+  const salt = new Uint8Array(lock.salt);
+  let message = T('الملف مشفّر. أدخل كلمة السر', 'Encrypted file. Enter the password', 'Fichier chiffré');
+  for (;;) {
+    const password = await askPassword(message);
+    if (password === null) return null;
+    try {
+      const key = await deriveKey(password, salt);
+      const plain = new Map();
+      for (const [name, blob] of entries)
+        if (name.endsWith('.aes'))
+          plain.set(name.slice(0, -4), await decryptEntry(blob, name.slice(0, -4), key));
+      return plain;
+    } catch (error) {
+      if (error.name !== 'OperationError') throw error;
+      message = T('كلمة السر خاطئة أو الملف تالف', 'Wrong password or damaged file', 'Mot de passe incorrect');
+    }
+  }
+}
+
+/** Saves an unencrypted copy of an encrypted pack (the password is required). */
+function removeEncryption() {
+  const picker = makeElement('input', '', { type: 'file', accept: '.zip,.medarena' });
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    try {
+      const entries = await readPack(file);
+      if (!entries) return;
+      await download(await buildZip([...entries]), file.name.replace('_locked', ''), 'application/zip');
+      $('dlg').close();
+    } catch (error) {
+      show(redText(error.message));
+    }
+  };
+  picker.click();
+}
+
+/** Exports a canvas and its sub-canvases as a text pack, a media pack, or both. */
+async function exportPacks(top, kind, withProgress, password) {
+  const data = JSON.parse(partData(top));
+  if (withProgress) data.progress = { rev, done };
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString();
+  const name = (nm(top).replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 40) || 'library') +
+    '_' + now.slice(0, 10) + '_' + now.slice(11, 16).replace(':', '') + (password ? '_locked' : '');
+  $('dlg').close();
+  try {
+    if (kind !== 'media') {
+      const json = new Blob([JSON.stringify(data)]);
+      await download(await buildPack([['library.json', json]], password), `text_${name}.medarena.zip`, 'application/zip');
+    }
+    if (kind !== 'text') {
+      const keys = new Set(Object.values(data.canvases).flatMap((c) => c.nodes)
+        .filter((n) => n.src?.startsWith('media:')).map((n) => n.src.slice(6)));
+      const entries = [];
+      for (const key of keys) {
+        const blob = await mediaStore('readonly', (store) => store.get(key));
+        if (blob) entries.push(['media/' + key, blob]);
+      }
+      if (entries.length)
+        await download(await buildPack(entries, password), `media_${name}.medarena.zip`, 'application/zip');
+      $('msg').textContent = T('وسائط مصدّرة ', 'Media exported ', 'Médias exportés ') +
+        entries.length + '/' + keys.size;
+    }
+    if (top === 'root' && kind !== 'media') exported();
+  } catch (error) {
+    show(makeElement('p', error.message));
+  }
+}
+
+function showExportDialog() {
+  const scope = makeElement('select');
+  for (const key in library) scope.append(makeElement('option', nm(key), { value: key }));
+  scope.value = 'root';
+  const mine = makeElement('input', '', { type: 'checkbox' });
+  mine.style.width = 'auto';
+  const label = makeElement('label', '', { className: 'row' });
+  label.append(mine, ' ' + T('أضف تقدمي (نسخة احتياطية)', 'Include my progress', 'Inclure ma progression'));
+  const lock = makeElement('input', '', { type: 'checkbox' });
+  lock.style.width = 'auto';
+  const lockLabel = makeElement('label', '', { className: 'row' });
+  lockLabel.style.cssText = `color:${RED};font-weight:700`;
+  lockLabel.append(lock, ' ' + T('تشفير بكلمة سر', 'Encrypt with a password', 'Chiffrer'));
+  const passwordField = (placeholder) => makeElement('input', '', { type: 'password', placeholder });
+  const first = passwordField(T('كلمة السر (12 حرفاً على الأقل)', 'Password (12+ characters)', 'Mot de passe (12+)'));
+  const second = passwordField(T('أعد كتابتها', 'Repeat it', 'Répétez'));
+  const box = makeElement('div', '', { hidden: true });
+  const problem = makeElement('p');
+  problem.style.color = RED;
+  box.append(redText(T('تحذير: إن ضاعت كلمة السر ضاع محتوى هذا الملف، ولا توجد أي طريقة لاسترجاعه. احتفظ بنسخة غير مشفرة في مكان آمن.',
+    'Warning: if you lose the password, this file is lost for good. Keep an unencrypted copy somewhere safe.',
+    'Attention : mot de passe perdu, fichier perdu. Gardez une copie non chiffrée.')), redText(T('الملف المشفّر لا يُفك إلا ببرنامج log-ball/med-arena. برامج ZIP الأخرى لا تستطيع قراءة محتواه.',
+    'This encrypted file can only be decrypted by log-ball/med-arena. Other ZIP tools cannot read its content.',
+    'Seul log-ball/med-arena peut déchiffrer ce fichier. Les autres outils ZIP ne peuvent pas lire son contenu.')),
+    first, second, problem);
+  lock.onchange = () => (box.hidden = !lock.checked);
+  const button = (title, kind) => createButton(title, () => {
+    const password = lock.checked ? first.value : '';
+    if (lock.checked && (password.length < MIN_PASSWORD || password !== second.value)) {
+      problem.textContent = T('كلمة السر قصيرة أو غير متطابقة', 'Too short or not matching', 'Trop court ou différent');
+      return;
+    }
+    exportPacks(scope.value, kind, mine.checked, password);
+  });
+  show(scope, label, lockLabel, box,
+    createButton(T('إزالة التشفير من ملف…', 'Remove encryption from a file…', 'Retirer le chiffrement…'), removeEncryption),
+    button(T('النص فقط', 'Text only', 'Texte'), 'text'),
+    button(T('الوسائط فقط', 'Media only', 'Médias'), 'media'),
+    button(T('الاثنين', 'Both', 'Les deux'), 'both'));
+}
+
+/** Merges an imported library as a new copy. */
+function merge(In) {
+  const p = uid() + '-',
+    m = {};
+  for (const c of Object.values(In)) c.nodes.forEach((n) => (m[n.id] = p + n.id));
+  for (const k in In) {
+    const c = In[k];
+    c.nodes.forEach((n) => {
+      n.id = m[n.id];
+      if (n.cv) n.cv = p + n.cv;
+    });
+    c.links = c.links
+      .filter((l) => m[l[0]] && m[l[1]])
+      .map((l) => [m[l[0]], m[l[1]], l[2], l[3] || '']);
+    library[p + k] = c;
+  }
+  addNode(library.root, translate('مستورد: ') + In.root.t).cv = p + 'root';
+}
+
+function ankiText() {
+  const h = (x) =>
+      String(x)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\t/g, ' ')
+        .replace(/\r?\n/g, '<br>'),
+    d = (x) => '<div dir="auto">' + x + '</div>';
+  return (
+    [
+      '#separator:tab',
+      '#html:true',
+      '#guid column:1',
+      '#tags column:4',
+      '#deck:Med Arena',
+      ...cards().map((c) =>
+        [
+          c.id.replace(/[\t\n"#]/g, '_'),
+          d(h(c.q) + '<br><small>' + h(c.hint) + '</small>'),
+          d(c.a.map(h).join('<br>') + (c.ref ? '<br><small>' + h(c.ref) + '</small>' : '')),
+          'med-arena ' + (c.type === 'رابط' ? 'link' : 'node'),
+        ].join('\t'),
+      ),
+    ].join('\n') + '\n'
+  );
+}
+
+async function ankiOut() {
+  await download(ankiText(), 'med-arena-anki.txt', 'text/plain');
+}
+
+/* ====================================================================
+   15. Example content
+   ==================================================================== */
+
+function heart() {
+  const [h] = chain(
+    library.root,
+    [['القلب', 'تشريح', 'عضو عضلي في المنصف، له أذينتان وبطينان.']],
+    [],
+  );
+  library.root.tag = false;
+  const H = ensureSubCanvas(h);
+  H.tag = true;
+  const [ra] = chain(
+    H,
+    [
+      ['الأذينة اليمنى', 'تشريح', 'تستقبل الدم من الوريدين الأجوفين والجيب التاجي.'],
+      ['البطين الأيمن', 'تشريح', 'يضخ الدم إلى الشريان الرئوي.'],
+    ],
+    ['يتصل بـ'],
+  );
+  const [sa] = chain(
+    ensureSubCanvas(ra),
+    [
+      [
+        'العقدة الجيبية',
+        'أنسجة',
+        'خلايا عضلية قلبية متخصصة صغيرة قليلة اللييفات ضمن نسيج ضام، تحت النخاب عند اتصال الوريد الأجوف العلوي بالأذينة اليمنى.',
+      ],
+      ['العقدة الأذينية البطينية', 'أنسجة', 'في مثلث كوخ، وتؤخر السيالة قبل البطينين.'],
+    ],
+    ['يسبق'],
+  );
+  const P = ensureSubCanvas(sa);
+  chain(
+    P,
+    [
+      [
+        'تيار If',
+        'فيزيولوجيا',
+        'الطور 4: دخول صوديوم أساساً عبر قنوات HCN يسبب زوال استقطاب تلقائياً بطيئاً.',
+      ],
+      ['دخول الكالسيوم', 'فيزيولوجيا', 'تسهم قنوات T في أواخر الطور 4، ثم تحدث قنوات L الطور 0.'],
+      ['خروج البوتاسيوم', 'فيزيولوجيا', 'الطور 3: عودة الاستقطاب ثم تبدأ الدورة من جديد.'],
+    ],
+    ['يسبق', 'يسبق'],
+  );
+  chain(
+    ensureSubCanvas(P.nodes[0]),
+    [
+      ['العصب المبهم', 'فيزيولوجيا', 'الأستيل كولين على مستقبلات M2 يبطئ النظم.'],
+      ['معدل القلب', 'مفهوم', 'الطبيعي عند البالغ في الراحة 60 إلى 100 في الدقيقة. الودي يرفعه.'],
+    ],
+    ['يثبط'],
+  );
+  const dz = addNode(H, 'اضطرابات النظم', 'text', 'مرض', 'خلل توليد السيالة القلبية أو توصيلها.');
+  H.links.push([ra.id, dz.id, 'يرتبط بـ']);
+  const q = chain(
+    ensureSubCanvas(dz),
+    [
+      ['متلازمة العقدة الجيبية المريضة', 'مرض', 'خلل في توليد السيالة أو توصيلها من العقدة.'],
+      ['بطء القلب', 'عرض أو علامة', 'قد يسبب دواراً أو غشياً.'],
+      ['تخطيط القلب', 'فحص', 'وقد يلزم تسجيل هولتر.'],
+      ['ناظمة قلبية', 'إجراء أو جراحة', 'عند ترافق الأعراض مع البطء بلا سبب قابل للعكس.'],
+    ],
+    ['يتظاهر بـ', 'يُشخَّص بـ'],
+  );
+  library[dz.cv].links.push([q[1].id, q[3].id, 'يُعالَج بـ', 'عند ترافق الأعراض مع البطء بلا سبب عابر']);
+}
+
+function seed() {
+  library = {
+    root: createCanvas('المكتبة الطبية'),
+  };
+  heart();
+}
+
+function loadExample() {
+  heart();
+  path = ['root'];
+  selectedNode = null;
+  ch();
+}
+
+/* ====================================================================
+   16. UI wiring (order matters)
+   ==================================================================== */
+
+try {
+  syncChannel = new BroadcastChannel('med-arena');
+} catch (e) {}
+
+const PT = new Map();
+
+(() => {
+  const v = $('view'),
+    on = (e) => v.classList.contains('cv') && !e.target.closest('.hud,.mm,.rm,button'),
+    at = (e) => {
+      const r = v.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+  v.addEventListener(
+    'wheel',
+    (e) => {
+      if (!v.classList.contains('cv') || e.target.closest('.rm')) return;
+      e.preventDefault();
+      zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), ...at(e));
+    },
+    {
+      passive: false,
+    },
+  );
+  v.addEventListener('pointerdown', (e) => {
+    if (!on(e) || e.button > 1) return;
+    if (e.isPrimary) PT.clear();
+    PT.set(e.pointerId, at(e));
+    if (PT.size > 1) {
+      G = {
+        pinch: true,
+      };
+      return;
+    }
+    const d = e.target.closest('.n');
+    if (!e.target.closest('.hit,text')) closeMenu();
+    if (e.target.classList.contains('port')) {
+      e.preventDefault();
+      const r = e.target.getBoundingClientRect(),
+        [px, py] = at({
+          clientX: r.x + r.width / 2,
+          clientY: r.y + r.height / 2,
+        }),
+        t = camera.view,
+        th = document.createElementNS(NS2, 'path');
+      th.setAttribute('class', 'thread');
+      camera.map.querySelector('svg').append(th);
+      G = {
+        wire: true,
+        d,
+        th,
+        x0: (px - t.x) / t.k,
+        y0: (py - t.y) / t.k,
+      };
+      v.setPointerCapture(e.pointerId);
+      return;
+    }
+    G = {
+      p: at(e),
+      d,
+      x: camera.view.x,
+      y: camera.view.y,
+      nx: d?._n.x,
+      ny: d?._n.y,
+      moved: false,
+    };
+  });
+  v.addEventListener('pointermove', (e) => {
+    if (!G || !PT.has(e.pointerId)) return;
+    const old = [...PT.values()];
+    PT.set(e.pointerId, at(e));
+    if (G.pinch) {
+      const now = [...PT.values()];
+      if (now.length < 2) return;
+      const mid = (q) => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2],
+        len = (q) => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) || 1,
+        m = mid(now),
+        o = mid(old);
+      camera.view.x += m[0] - o[0];
+      camera.view.y += m[1] - o[1];
+      zoom(len(now) / len(old), ...m);
+      return;
+    }
+    if (G.wire) {
+      const [px, py] = at(e),
+        t = camera.view,
+        x = (px - t.x) / t.k,
+        y = (py - t.y) / t.k,
+        mx = (G.x0 + x) / 2;
+      G.th.setAttribute('d', `M${G.x0} ${G.y0}C${mx} ${G.y0} ${mx} ${y} ${x} ${y}`);
+      document.querySelector('.n.drop')?.classList.remove('drop');
+      const o = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n');
+      if (o && o !== G.d) o.classList.add('drop');
+      return;
+    }
+    const [px, py] = at(e),
+      dx = px - G.p[0],
+      dy = py - G.p[1];
+    if (!G.moved && Math.hypot(dx, dy) < 7) return;
+    if (!G.moved) {
+      G.moved = true;
+      v.setPointerCapture(e.pointerId);
+    }
+    if (G.d && isEditMode && !isLinkMode) {
+      const n = G.d._n;
+      n.x = G.nx + dx / camera.view.k;
+      n.y = G.ny + dy / camera.view.k;
+      G.d.style.left = n.x + 'px';
+      G.d.style.top = n.y + G.d._dy + 'px';
+    } else {
+      camera.view.x = G.x + dx;
+      camera.view.y = G.y + dy;
+      apply();
+    }
+  });
+  const end = (e) => {
+    if (!PT.delete(e.pointerId) || !G) return;
+    if (PT.size) return;
+    const g = G;
+    G = null;
+    if (g.wire) {
+      g.th.remove();
+      document.querySelector('.n.drop')?.classList.remove('drop');
+      if (e.type === 'pointercancel') return;
+      const under = document.elementFromPoint(e.clientX, e.clientY),
+        o = under?.closest('.n'),
+        a = g.d._n.id;
+      if (o) {
+        if (o !== g.d) relMenu(e, a, o._n.id);
+        return;
+      }
+      if (!under || !v.contains(under) || under.closest('.hud,.mm')) return;
+      const [px, py] = at(e),
+        t = camera.view;
+      if (Math.hypot((px - t.x) / t.k - g.x0, (py - t.y) / t.k - g.y0) < 30) return;
+      const n = addNode(camera.c, translate('عقدة جديدة'));
+      n.x = (px - t.x) / t.k - 87;
+      n.y = (py - t.y) / t.k - 46;
+      selectedNode = n.id;
+      const pos = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+      };
+      ch();
+      relMenu(pos, a, n.id);
+      return;
+    }
+    if (g.pinch || e.type === 'pointercancel') return;
+    if (g.d && !g.moved) g.d._open();
+    else if (g.d && isEditMode && !isLinkMode) ch();
+  };
+  v.addEventListener('pointerup', end);
+  v.addEventListener('pointercancel', end);
+  v.addEventListener('dblclick', (e) => {
+    if (!on(e) || !isEditMode || e.target.closest('.n')) return;
+    const [px, py] = at(e),
+      t = camera.view,
+      n = addNode(camera.c, translate('عقدة جديدة'));
+    n.x = (px - t.x) / t.k - 87;
+    n.y = (py - t.y) / t.k - 46;
+    selectedNode = n.id;
+    ch();
+  });
+  addEventListener('keydown', (e) => {
+    if (!v.classList.contains('cv') || $('dlg').open || e.target.closest('input,textarea,select'))
+      return;
+    const m = {
+      ArrowLeft: [60, 0],
+      ArrowRight: [-60, 0],
+      ArrowUp: [0, 60],
+      ArrowDown: [0, -60],
+    }[e.key];
+    if (m) {
+      e.preventDefault();
+      camera.view.x += m[0];
+      camera.view.y += m[1];
+      apply();
+    } else if (e.key === '+' || e.key === '=') zoom(1.25);
+    else if (e.key === '-') zoom(0.8);
+    else if (e.key === '0') fit();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+  addEventListener('resize', () => {
+    if (v.classList.contains('cv')) apply();
+  });
+})();
+
+const HG = new Set();
+
+const COL = new Set();
+
+const unf = new Set();
+
+const REV = new Set();
+
+$('dNo').onclick = closeDialog;
+
+$('bHubs').onclick = showHubs;
+
+$('bFind').onclick = showSearch;
+
+$('bAudit').onclick = showAudit;
+
+$('bIn').onclick = openFilePicker;
+
+$('file').onchange = importFile;
+
+window.claude?.use?.('downloads').then((d) => (downloadsApi = d));
+
+$('bRead').onclick = setReadMode;
+
+$('bEdit').onclick = setEditMode;
+
+$('bLin').onclick = toggleLinearView;
+
+$('bQuiz').onclick = toggleQuiz;
+
+$('bAdd').onclick = addNodeFromToolbar;
+
+$('bLink').onclick = toggleLinkMode;
+
+try {
+  LANG = localStorage.getItem('mox-lang') || 'ar';
+} catch (e) {}
+
+const bar = $('bOut').parentNode;
+
+for (const id of ['bRev', 'bGuide', 'bUndo', 'bEx', 'bHelp', 'bAnki', 'bReset'])
+  bar.insertBefore(
+    makeElement('button', '', {
+      id,
+    }),
+    $('bOut'),
+  );
+
+const ls = makeElement('select', '', {
+  ariaLabel: 'Language',
+});
+
+[
+  ['ar', 'العربية'],
+  ['en', 'English'],
+  ['fr', 'Français'],
+].forEach(([value, t]) =>
+  ls.append(
+    makeElement('option', t, {
+      value,
+    }),
+  ),
+);
+
+ls.value = LANG;
+
+bar.append(ls);
+
+ls.onchange = () => {
+  LANG = ls.value;
+  try {
+    localStorage.setItem('mox-lang', LANG);
+  } catch (e) {}
+  $('dlg').close();
+  applyLang();
+  draw();
+};
+
+addEventListener('hashchange', hash);
+
+if (syncChannel)
+  syncChannel.onmessage = () => {
+    if (!db) return;
+    const a = db.transaction('s').objectStore('s').get('mox');
+    a.onsuccess = () => {
+      if (!a.result) return;
+      library = a.result;
+      nodeIndex = null;
+      snap = JSON.stringify(library);
+      undoHistory.length = 0;
+      selectedNode = linkSource = null;
+      draw();
+      $('msg').textContent = translate('حُدّثت من تبويب آخر');
+    };
+  };
+
+$('bUndo').onclick = undoLastChange;
+
+try {
+  done = JSON.parse(localStorage.getItem('mox-done')) || {};
+} catch (e) {}
+
+const stat = makeElement('small');
+
+bar.append(stat);
+
+$('bGuide').onclick = showGuide;
+
+$('bHelp').onclick = showHelp;
+
+$('bOut').onclick = showExportDialog;
+
+$('bEx').onclick = loadExample;
+
+const dls = makeElement('datalist', '', {
+  id: 'rels',
+});
+
+Object.values(RELS).forEach((g) =>
+  g.slice(1).forEach((r) =>
+    dls.append(
+      makeElement('option', '', {
+        value: r,
+      }),
+    ),
+  ),
+);
+
+document.body.append(dls);
+
+try {
+  rev = JSON.parse(localStorage.getItem('med-rev')) || {};
+} catch (e) {}
+
+$('bRev').onclick = review;
+
+$('bAnki').onclick = ankiOut;
+
+$('bReset').onclick = showResetDialog;
+
+const tp = makeElement('select', '', {
+  onchange: () => {
+    if (tp.value) addTpl(tp.value);
+    tp.value = '';
+  },
+});
+
+tp.append(
+  makeElement('option', translate('أضف من قالب…'), {
+    value: '',
+  }),
+  ...Object.keys(TPL).map((k) =>
+    makeElement('option', translate(k), {
+      value: k,
+    }),
+  ),
+);
+
+const arrangeBtn = createButton(translate('رتّب تلقائياً'), arrange);
+$('tools').prepend(tp, arrangeBtn);
+
+const filterBtn = createButton(translate('تصفية الروابط'), () =>
+    show(
+      makeElement('h3', translate('أنواع الروابط الظاهرة')),
+      ...[...Object.keys(RELS), 'أخرى'].map((g) => {
+        const l = makeElement('label', '', {
+            className: 'row',
+          }),
+          x = makeElement('input', '', {
+            type: 'checkbox',
+            checked: !HG.has(g),
+            onchange: () => {
+              x.checked ? HG.delete(g) : HG.add(g);
+              draw();
+            },
+          });
+        l.append(x, ' ' + translate(g));
+        return l;
+      }),
+    ),
+);
+$('bQuiz').after(filterBtn);
+
+if (!mem('mox-exp')) mem('mox-exp', Date.now());
+
+const nag = createButton(translate('لم تصدّر نسخة منذ أسبوع: صدّر الآن'), () => $('bOut').click());
+
+nag.className = 'warn';
+
+$('bOut').closest('.bar').append(nag);
+
+/* ====================================================================
+   17. Startup
+   ==================================================================== */
+
+/** Starts the app with the saved data. */
+function start(m, old) {
+  if (m) library = m;
+  else if (old) library = fromV1(old);
+  else seed();
+  save();
+  draw();
+  hash();
+  adoptInline(library)
+    .then((changed) => changed && (save(), draw()))
+    .catch((error) => ($('msg').textContent = error.message));
+}
+
+const fail = () => {
+  canSave = false;
+  start();
+  $('msg').textContent = translate('الحفظ غير متاح، صدّر عملك');
+};
+
+applyLang();
+
+try {
+  const o = indexedDB.open('aghwar', 2);
+  o.onupgradeneeded = () => {
+    for (const name of ['s', 'm'])
+      if (!o.result.objectStoreNames.contains(name)) o.result.createObjectStore(name);
+  };
+  o.onblocked = () => ($('msg').textContent = T('أغلق التبويبات الأخرى', 'Close other tabs', 'Fermez les autres onglets'));
+  o.onerror = fail;
+  o.onsuccess = () => {
+    db = o.result;
+    const s = db.transaction('s').objectStore('s'),
+      a = s.get('mox'),
+      b = s.get('N');
+    b.onsuccess = () => start(a.result, b.result);
+    b.onerror = fail;
+  };
+} catch (e) {
+  fail();
+}
+    </script>
+  </body>
+</html>
